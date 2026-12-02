@@ -62,7 +62,7 @@ export const NICHE_PLAYBOOKS = [
       'Queixa principal, tempo de queda e histórico familiar na ficha do paciente',
       'Fotos da tricoscopia anexadas à conversa (antes/depois)',
       'Feriados para não marcar sessão em dia morto',
-      'Lembrete automático de sessão e de reavaliação pelo WhatsApp',
+      'Follow-up de sessão e de reavaliação pelo WhatsApp com um toque',
     ],
   },
   {
