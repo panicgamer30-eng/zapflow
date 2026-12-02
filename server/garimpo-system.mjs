@@ -667,6 +667,20 @@ function writeConnectionsStore(store) {
   setSetting('garimpo_connections', store);
 }
 
+/**
+ * Chave secreta do webhook de mensagens recebidas. Gerada na primeira vez e guardada no banco.
+ * Toda mensagem que chega em /api/whatsapp/webhook precisa trazê-la (?token=) ou vir com a
+ * assinatura válida da Meta: sem isso, qualquer pessoa poderia injetar mensagens falsas.
+ */
+export function getWebhookToken() {
+  let t = getSetting('webhook_token', '');
+  if (!t) {
+    t = crypto.randomBytes(24).toString('hex');
+    setSetting('webhook_token', t);
+  }
+  return t;
+}
+
 /** Backend-only: lê configuração descriptografada de um provedor de conexão. Jamais enviar ao frontend. */
 export function getDecryptedConnectionConfig(groupId, providerId) {
   const store = readConnectionsStore();
@@ -793,14 +807,9 @@ function buildConnectionsSummary(deps, req) {
     resumo[g.id] = { ativo, provedores };
   }
 
-  const webhooks = {
-    mercadopago: [`${base}/api/webhooks/mercadopago`],
-    stripe: [`${base}/api/webhooks/stripe`],
-    asaas: [`${base}/api/webhooks/asaas`],
-    evolution: [`${base}/api/webhooks/evolution`],
-    meta: [`${base}/api/webhooks/meta`],
-    zapi: [`${base}/api/webhooks/zapi`],
-  };
+  // Um único endereço recebe as mensagens de todos os provedores de WhatsApp, sempre com a chave.
+  const wh = `${base}/api/whatsapp/webhook?token=${getWebhookToken()}`;
+  const webhooks = { meta: [wh], evolution: [wh], zapi: [wh], uazapi: [wh], waha: [wh] };
 
   return { groups: CONNECTION_GROUPS, resumo, webhooks, base };
 }

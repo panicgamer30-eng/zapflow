@@ -270,9 +270,14 @@ function isFreshBoardIntent(intent?: string, entities?: OpsEntities) {
   return /dossier_|cnpj|dominio|datajud|process|who_is/.test(i);
 }
 
+// A resposta pode trazer nomes e mensagens de pacientes e textos de sites externos:
+// escapa todo HTML antes de aplicar o negrito, o código e o itálico.
+const escaparHtml = (t: string) =>
+  t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
 function renderAnswer(text: string) {
   return text.split('\n').map((line, i) => {
-    const html = line
+    const html = escaparHtml(line)
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/_(.+?)_/g, '<em>$1</em>');

@@ -43,6 +43,7 @@ import { getLiveMindMap, rebuildKnowledgeGraph } from './intel/graph.mjs';
 import { reindexConsultFts } from './intel/search.mjs';
 import { reason, isCrmish, interpret } from './intel/reasoner.mjs';
 import { groundContext, isFollowUpQuestion } from './intel/session-context.mjs';
+import { fetchPublico } from './rede-segura.mjs';
 
 function packOut(payload, step) {
   return humanizeConsultPayload(attachMethodMeta(payload, step));
@@ -103,7 +104,7 @@ const DOMAIN_TLDS = ['.com', '.com.br', '.io', '.app', '.ai', '.dev', '.net', '.
 async function fetchPageMeta(url) {
   const started = Date.now();
   try {
-    const r = await fetch(url, {
+    const r = await fetchPublico(url, {
       method: 'GET',
       headers: { 'User-Agent': UA, Accept: 'text/html' },
       redirect: 'follow',
@@ -546,7 +547,7 @@ async function hitCatalog(id, input = '') {
       opts.body = tool.bodyTemplate.replaceAll('{{input}}', param);
       if (!headers['Content-Type']) headers['Content-Type'] = 'application/json';
     }
-    const r = await fetch(url, opts);
+    const r = await fetchPublico(url, opts);
     const text = await r.text();
     let json = null;
     try {

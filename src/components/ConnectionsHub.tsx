@@ -922,12 +922,13 @@ export function ConnectionsHub({
                   <div>
                     <strong>Webhook oficial da Meta (Cloud API)</strong>
                     <p>Cadastre esta URL no Meta for Developers (WhatsApp → Configuração → Webhook) usando o mesmo Verify Token abaixo.</p>
-                    <p className="mono" style={{ marginTop: 4 }}>{`${window.location.origin}/api/whatsapp/webhook`}</p>
+                    <p className="mono" style={{ marginTop: 4, overflowWrap: 'anywhere' }}>{webhooks.meta?.[0] || `${window.location.origin}/api/whatsapp/webhook`}</p>
+                    <p style={{ marginTop: 4 }}>O endereço já leva a chave secreta (<code>?token=</code>). Sem ela, ou sem o App Secret, as mensagens são recusadas.</p>
                   </div>
                   <button
                     type="button"
                     className="btn"
-                    onClick={() => copyText(`${window.location.origin}/api/whatsapp/webhook`, 'URL do Webhook Meta')}
+                    onClick={() => copyText(webhooks.meta?.[0] || `${window.location.origin}/api/whatsapp/webhook`, 'URL do Webhook Meta')}
                   >
                     <Copy size={14} /> Copiar Webhook
                   </button>

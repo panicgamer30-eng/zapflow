@@ -253,6 +253,13 @@ http
   .createServer(async (req, res) => {
     const u = new URL(req.url, 'http://painel');
     const sec = { 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' };
+    // Só o Caddy (depois do usuário e senha) conhece esta chave: as clínicas, mesmo na rede
+    // interna, não conseguem ler o painel.
+    const chave = process.env.PAINEL_CHAVE || '';
+    if (chave && req.headers['x-painel-chave'] !== chave) {
+      res.writeHead(403, sec);
+      return res.end('Acesso negado');
+    }
     if (u.pathname === '/') {
       res.writeHead(200, { ...sec, 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(pagina);

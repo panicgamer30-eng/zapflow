@@ -49,6 +49,7 @@ import { listKanbanHistory, moveKanbanCard, recordKanbanHistory, updateBoardStag
 import { fetchGitHubSkill } from './agent-skills.mjs';
 import { createAgentUpdateHandler } from './agent-update.mjs';
 import { getGoogleCalendarStatus, listMeetingsDetailed, registerGoogleCalendarRoutes } from './google-calendar.mjs';
+import { fetchPublico } from './rede-segura.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '..', 'dist');
@@ -853,7 +854,7 @@ app.post('/api/custom-tools/:id/test', async (req, res) => {
       opts.body = bodyTemplate.replaceAll('{{input}}', param);
       if (!headers['Content-Type']) headers['Content-Type'] = 'application/json';
     }
-    const r = await fetch(finalUrl, opts);
+    const r = await fetchPublico(finalUrl, opts);
     const ms = Date.now() - started;
     const contentType = r.headers.get('content-type') || '';
     if (tool.expectBinary) {

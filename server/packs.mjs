@@ -1,3 +1,4 @@
+import { fetchPublico } from './rede-segura.mjs';
 // Pacotes de Superpoderes por Nicho (Advogado DataJud CNJ, Nutri, Agência/Site, Loja/Estoque, Imobiliária, Infoprodutor)
 
 export const NICHE_PACKS = [
@@ -150,8 +151,7 @@ export async function auditLeadWebsite(rawUrl) {
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
   const started = Date.now();
   try {
-    const res = await fetch(url, {
-      redirect: 'follow',
+    const res = await fetchPublico(url, {
       headers: { 'User-Agent': 'ClosrFlow-LeadAuditor/1.0' },
       signal: AbortSignal.timeout(8000),
     });

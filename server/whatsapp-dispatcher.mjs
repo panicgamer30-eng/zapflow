@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { getSetting } from './db.mjs';
-import { getDecryptedConnectionConfig } from './garimpo-system.mjs';
+import { getDecryptedConnectionConfig, getWebhookToken } from './garimpo-system.mjs';
 import { sendWhatsAppText as sendBaileysText, getWhatsAppStatus } from './baileys.mjs';
 
 function cleanDigits(phone) {
@@ -204,12 +204,24 @@ export function registerWhatsAppWebhookRoutes(app, { onIncomingMessage }) {
   app.post('/api/whatsapp/webhook', async (req, res) => {
     try {
       const cfg = getDecryptedConnectionConfig('whatsapp', 'meta');
+      // Autorização: a chave do webhook (?token= ou cabeçalho X-Webhook-Token) OU a assinatura
+      // HMAC válida da Meta (App Secret). Sem uma das duas, a mensagem é recusada.
+      const sameText = (a, b) => {
+        const x = crypto.createHash('sha256').update(String(a)).digest();
+        const y = crypto.createHash('sha256').update(String(b)).digest();
+        return crypto.timingSafeEqual(x, y);
+      };
+      const given = String(req.query?.token || req.headers['x-webhook-token'] || '');
+      const tokenOk = Boolean(given) && sameText(given, getWebhookToken());
       const sig = req.headers['x-hub-signature-256'];
-      if (cfg.appSecret && sig && req.body) {
-        const expected = 'sha256=' + crypto.createHmac('sha256', cfg.appSecret).update(req.rawBody || Buffer.from(JSON.stringify(req.body))).digest('hex');
-        if (String(sig).length !== expected.length || !crypto.timingSafeEqual(Buffer.from(String(sig)), Buffer.from(expected))) {
-          return res.status(401).json({ error: 'Assinatura X-Hub-Signature-256 inválida.' });
-        }
+      let sigOk = false;
+      if (cfg.appSecret && sig && req.rawBody) {
+        const expected = 'sha256=' + crypto.createHmac('sha256', cfg.appSecret).update(req.rawBody).digest('hex');
+        if (!sameText(sig, expected)) return res.status(401).json({ error: 'Assinatura X-Hub-Signature-256 inválida.' });
+        sigOk = true;
+      }
+      if (!tokenOk && !sigOk) {
+        return res.status(401).json({ error: 'Webhook não autorizado. Use o endereço com a chave mostrado em Configurações → Conexões → WhatsApp.' });
       }
 
       const body = req.body || {};

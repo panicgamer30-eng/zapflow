@@ -13,6 +13,11 @@ if [ ! -f .env ]; then
 fi
 # shellcheck disable=SC1091
 . ./.env
+# Chave que só o Caddy envia ao painel: sem ela o painel não responde, nem de dentro do servidor.
+if [ -z "${PAINEL_CHAVE:-}" ]; then
+  echo "PAINEL_CHAVE='$(openssl rand -hex 32)'" >> .env
+  . ./.env
+fi
 mkdir -p backups && chgrp 1000 backups 2>/dev/null || true; chmod 750 backups
 
 if ! docker image inspect closrflow:latest >/dev/null 2>&1; then
@@ -27,20 +32,11 @@ fi
   echo "}"
 } > Caddyfile.tmp
 
-cat > docker-compose.yml.tmp <<'YML'
-# Arquivo gerado por gerar.sh — não edite à mão.
-name: closrflow
-services:
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    ports: ["80:80", "443:443", "443:443/udp"]
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-YML
-
+# O endereço /mcp (assistentes de IA externos com acesso total) fica fechado, a menos que
+# MCP_PUBLICO=1 esteja no deploy/.env.
+if [ "${MCP_PUBLICO:-0}" = "1" ]; then MCP_BLOQUEIO=""; else MCP_BLOQUEIO="  respond /mcp* 404"; fi
+: > servicos.tmp
+redes=""
 n=0
 while read -r slug dominio _; do
   [[ -z "${slug:-}" || "$slug" == \#* ]] && continue
@@ -54,10 +50,12 @@ $dominio {
   encode gzip
   # O relatório de suporte só é lido pelo painel, pela rede interna. Pela internet: não existe.
   respond /api/suporte/* 404
+$MCP_BLOQUEIO
   reverse_proxy zf-$slug:4180
 }
 CADDY
-  cat >> docker-compose.yml.tmp <<YML
+  redes="$redes rede-$slug"
+  cat >> servicos.tmp <<YML
   zf-$slug:
     image: closrflow:latest
     init: true
@@ -68,6 +66,8 @@ CADDY
       CLOSRFLOW_SUPORTE_TOKEN: "\${SUPORTE_TOKEN}"
     volumes:
       - ./clinicas/$slug:/app/data
+    # Cada clínica numa rede própria: uma não enxerga a outra.
+    networks: [rede-$slug]
     mem_limit: 768m
     logging:
       driver: json-file
@@ -90,10 +90,12 @@ $PAINEL_DOMINIO {
     X-Robots-Tag "noindex"
     X-Frame-Options "DENY"
   }
-  reverse_proxy painel:8080
+  reverse_proxy painel:8080 {
+    header_up X-Painel-Chave "$PAINEL_CHAVE"
+  }
 }
 CADDY
-  cat >> docker-compose.yml.tmp <<'YML'
+  cat >> servicos.tmp <<'YML'
   painel:
     image: node:22-bookworm-slim
     init: true
@@ -114,14 +116,35 @@ CADDY
       - ./backups:/backups:ro
       - ./painel-estado:/estado
     mem_limit: 256m
+    networks: [REDES_TODAS]
 YML
 fi
 
-cat >> docker-compose.yml.tmp <<'YML'
-volumes:
-  caddy_data:
-  caddy_config:
-YML
+# Lista YAML com todas as redes das clínicas (Caddy e painel participam de todas)
+lista=$(echo $redes | sed 's/ /, /g')
+{
+  echo "# Arquivo gerado por gerar.sh — não edite à mão."
+  echo "name: closrflow"
+  echo "services:"
+  echo "  caddy:"
+  echo "    image: caddy:2"
+  echo "    restart: unless-stopped"
+  echo '    ports: ["80:80", "443:443", "443:443/udp"]'
+  echo "    volumes:"
+  echo "      - ./Caddyfile:/etc/caddy/Caddyfile:ro"
+  echo "      - caddy_data:/data"
+  echo "      - caddy_config:/config"
+  [ -n "$lista" ] && echo "    networks: [$lista]"
+  if [ -n "$lista" ]; then sed "s/REDES_TODAS/$lista/" servicos.tmp; else sed "/networks: \[REDES_TODAS\]/d" servicos.tmp; fi
+  echo "volumes:"
+  echo "  caddy_data:"
+  echo "  caddy_config:"
+  if [ -n "$lista" ]; then
+    echo "networks:"
+    for r in $redes; do echo "  $r: {}"; done
+  fi
+} > docker-compose.yml.tmp
+rm -f servicos.tmp
 
 # Reescreve no lugar (sem trocar o arquivo): o Caddy monta este arquivo e só enxerga o mesmo inode.
 touch Caddyfile

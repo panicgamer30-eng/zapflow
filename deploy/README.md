@@ -194,6 +194,14 @@ Faz backup, baixa o código do fork, reconstrói a imagem e reinicia todas as cl
 | `.env` | Segredos do servidor (token interno e senha do painel). Fica só no servidor. |
 | `instalar-servidor.sh` | Preparação inicial do Ubuntu. |
 
+## Segurança do servidor
+
+- **Cada clínica numa rede própria:** uma instância não enxerga a outra. Só o Caddy e o painel participam de todas as redes.
+- **Painel só responde ao Caddy:** além do usuário e senha, o Caddy envia uma chave interna (`PAINEL_CHAVE`, gerada no `deploy/.env`). Uma clínica que tente ler o painel pela rede interna recebe "acesso negado".
+- **Webhook de mensagens com chave:** o endereço `/api/whatsapp/webhook` só aceita mensagens com a chave secreta da instalação (`?token=`) ou com a assinatura válida da Meta (App Secret). O endereço certo, com a chave, aparece em **Configurações → Conexões → WhatsApp**.
+- **MCP fechado por padrão:** o endereço `/mcp` (assistentes de IA externos com acesso total) responde 404 pela internet. Para liberar numa instalação, ponha `MCP_PUBLICO=1` no `deploy/.env` e rode `./gerar.sh`.
+- **Sem acesso à rede interna a partir do sistema:** ferramentas personalizadas, auditoria de site e leitura de páginas pela Consulta só alcançam endereços públicos. Para uma integração local de propósito (por exemplo, n8n no mesmo servidor), defina `CLOSRFLOW_PERMITIR_REDE_INTERNA=1` no ambiente da instância.
+
 ## Responsabilidades (LGPD)
 
 Hospedando as clínicas, você atua como **operador** dos dados pessoais e de saúde dos pacientes;

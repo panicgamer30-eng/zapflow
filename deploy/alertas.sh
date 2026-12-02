@@ -74,7 +74,7 @@ case "${1:-status}" in
     out=$(./gerar.sh 2>&1) || { echo "$out"; exit 1; }; echo "Canal desligado." ;;
   testar)
     docker compose exec -T painel node -e '
-      fetch("http://127.0.0.1:8080/api/alertas/testar", { method: "POST", headers: { "X-Painel": "1" } })
+      fetch("http://127.0.0.1:8080/api/alertas/testar", { method: "POST", headers: { "X-Painel": "1", "X-Painel-Chave": process.env.PAINEL_CHAVE || "" } })
         .then((r) => r.json()).then((o) => {
           if (o.erro) { console.log(o.erro); process.exit(1); }
           for (const r of o.resultados) console.log(`${r.canal}: ${r.ok ? "enviado" : "falhou (" + r.erro + ")"}`);
@@ -82,7 +82,7 @@ case "${1:-status}" in
         }).catch((e) => { console.log("Painel não respondeu: " + e.message); process.exit(1); });' < /dev/null ;;
   status)
     docker compose exec -T painel node -e '
-      fetch("http://127.0.0.1:8080/api/alertas").then((r) => r.json()).then((a) => {
+      fetch("http://127.0.0.1:8080/api/alertas", { headers: { "X-Painel-Chave": process.env.PAINEL_CHAVE || "" } }).then((r) => r.json()).then((a) => {
         console.log(a.canais.length ? "Canais: " + a.canais.map((c) => c.nome + " (" + c.destino + ")").join(", ") : "Nenhum canal configurado.");
         console.log("Resumo diário: " + (a.resumoHora != null ? a.resumoHora + " h" : "desligado"));
         console.log("Problemas avisados e ainda abertos: " + a.abertos.length);

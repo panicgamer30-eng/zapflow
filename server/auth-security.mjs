@@ -249,6 +249,10 @@ export function securityHeadersMiddleware(req, res, next) {
       "media-src 'self' blob: data:",
     ].join('; ')
   );
+  // Áudios e fotos enviados: nunca executam nada, mesmo abertos direto numa aba.
+  if (req.path.startsWith('/api/media/') || req.path.startsWith('/api/audio/')) {
+    res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; media-src 'self'; sandbox");
+  }
   next();
 }
 
