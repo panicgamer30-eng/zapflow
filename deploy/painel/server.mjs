@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 // Painel do revendedor: consulta o relatório de suporte de cada clínica pela rede interna
 // do Docker e mostra estado, consumo e métricas. Sem dependências além do Node.
 // O acesso pela internet passa pelo Caddy, com usuário e senha (basic_auth).
@@ -75,11 +76,17 @@ function alertas(c) {
   return a;
 }
 
+// Cada clínica tem um token próprio, derivado do token mestre: uma instância comprometida
+// não descobre o token das outras.
+function tokenDaClinica(slug) {
+  return crypto.createHmac('sha256', TOKEN).update(slug).digest('hex');
+}
+
 async function consultar(clinica, dias) {
   const url = `http://zf-${clinica.slug}:4180/api/suporte/resumo?dias=${dias}`;
   const inicio = Date.now();
   try {
-    const r = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN}` }, signal: AbortSignal.timeout(6000) });
+    const r = await fetch(url, { headers: { Authorization: `Bearer ${tokenDaClinica(clinica.slug)}` }, signal: AbortSignal.timeout(6000) });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return { relatorio: await r.json(), respostaMs: Date.now() - inicio, erro: null };
   } catch (err) {
@@ -248,6 +255,9 @@ function json(res, status, obj, sec) {
 }
 
 const pagina = fs.readFileSync(path.join(__dirname, 'index.html'));
+const script = fs.readFileSync(path.join(__dirname, 'app.js'));
+// Só roda o script do próprio painel: um texto malicioso vindo de uma clínica não executa nada.
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
 http
   .createServer(async (req, res) => {
@@ -256,13 +266,19 @@ http
     // Só o Caddy (depois do usuário e senha) conhece esta chave: as clínicas, mesmo na rede
     // interna, não conseguem ler o painel.
     const chave = process.env.PAINEL_CHAVE || '';
-    if (chave && req.headers['x-painel-chave'] !== chave) {
+    const recebida = String(req.headers['x-painel-chave'] || '');
+    const confere = (a, b) => crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(), crypto.createHash('sha256').update(b).digest());
+    if (!chave || !confere(recebida, chave)) {
       res.writeHead(403, sec);
       return res.end('Acesso negado');
     }
     if (u.pathname === '/') {
-      res.writeHead(200, { ...sec, 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(200, { ...sec, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': CSP });
       return res.end(pagina);
+    }
+    if (u.pathname === '/app.js') {
+      res.writeHead(200, { ...sec, 'Content-Type': 'text/javascript; charset=utf-8' });
+      return res.end(script);
     }
     if (u.pathname === '/api/clinicas') {
       const dias = [7, 30, 90].includes(Number(u.searchParams.get('dias'))) ? Number(u.searchParams.get('dias')) : 30;

@@ -285,7 +285,16 @@ export function registerTrackingRoutes(app, { getConnectedNumber } = {}) {
   registerTrackingV3Routes(app, { getTrackingConfig });
 
   // --- Redirecionador público ---
+  const cliquesPorIp = new Map();
   app.get('/r/:slug', (req, res) => {
+    // Rota pública: no máximo 60 cliques registrados por minuto por endereço.
+    const ip = req.ip || req.socket?.remoteAddress || '?';
+    const agora = Date.now();
+    const recentes = (cliquesPorIp.get(ip) || []).filter((t) => agora - t < 60_000);
+    if (recentes.length >= 60) return res.status(429).type('text/plain').send('Muitos acessos. Tente de novo em um minuto.');
+    recentes.push(agora);
+    cliquesPorIp.set(ip, recentes);
+    if (cliquesPorIp.size > 5000) for (const [k, v] of cliquesPorIp) if (!v.length || agora - v[v.length - 1] > 60_000) cliquesPorIp.delete(k);
     const cfg = getTrackingConfig();
     const slug = String(req.params.slug || '').toLowerCase();
     const link = db.prepare('SELECT * FROM tracking_links WHERE slug = ? AND active = 1').get(slug);

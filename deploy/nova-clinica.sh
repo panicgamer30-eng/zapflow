@@ -9,8 +9,17 @@ slug="${1:-}"; dominio="${2:-}"; email="${3:-}"; nome="${4:-}"
 if [ -z "$slug" ] || [ -z "$dominio" ] || [ -z "$email" ] || [ -z "$nome" ]; then
   echo 'Uso: ./nova-clinica.sh identificador dominio email "Nome do responsável"'; exit 1
 fi
+# Valida antes de gravar: uma linha errada no clinicas.conf travaria o gerar.sh, o backup e os alertas.
+[[ "$slug" =~ ^[a-z0-9][a-z0-9-]{1,40}$ ]] || { echo "Identificador inválido: use letras minúsculas, números e hífen (ex.: capilar-centro)."; exit 1; }
+[[ "$dominio" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || { echo "Domínio inválido: $dominio"; exit 1; }
+[[ "$email" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] || { echo "E-mail inválido: $email"; exit 1; }
 touch clinicas.conf
 if awk -v s="$slug" '$1==s' clinicas.conf | grep -q .; then echo "Já existe uma clínica '$slug'."; exit 1; fi
+if awk -v d="$dominio" '$2==d' clinicas.conf | grep -q .; then echo "O domínio $dominio já está em uso por outra clínica."; exit 1; fi
+# Dados de uma clínica antiga com o mesmo identificador não podem ir parar na nova.
+if [ -e "clinicas/$slug" ]; then
+  echo "Já existe uma pasta clinicas/$slug (de uma clínica removida?). Mova ou apague essa pasta antes, ou use outro identificador."; exit 1
+fi
 echo "$slug $dominio" >> clinicas.conf
 ./gerar.sh
 

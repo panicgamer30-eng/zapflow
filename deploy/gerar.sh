@@ -2,6 +2,8 @@
 # Gera docker-compose.yml e Caddyfile a partir de clinicas.conf e sobe tudo.
 set -euo pipefail
 cd "$(dirname "$0")"
+# Tudo o que este script grava (Caddyfile com a chave do painel, compose com tokens) fica só para o root.
+umask 077
 
 CONF=clinicas.conf
 [ -f "$CONF" ] || { echo "Arquivo $CONF não existe. Use ./nova-clinica.sh para cadastrar a primeira clínica."; exit 1; }
@@ -19,6 +21,7 @@ if [ -z "${PAINEL_CHAVE:-}" ]; then
   . ./.env
 fi
 mkdir -p backups && chgrp 1000 backups 2>/dev/null || true; chmod 750 backups
+chmod 700 clinicas 2>/dev/null || true
 
 if ! docker image inspect closrflow:latest >/dev/null 2>&1; then
   echo "Construindo a imagem do ClosrFlow (primeira vez demora alguns minutos)..."
@@ -44,12 +47,18 @@ while read -r slug dominio _; do
   [[ "${dominio:-}" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || { echo "Domínio inválido para $slug: ${dominio:-}"; exit 1; }
   mkdir -p "clinicas/$slug"
   chown 1000:1000 "clinicas/$slug" 2>/dev/null || true
+  chmod 700 "clinicas/$slug"   # banco, chaves e sessão do WhatsApp: só o dono do container lê
+  # Token do painel próprio de cada clínica (derivado do mestre): uma clínica não sabe o da outra.
+  token_clinica=$(printf '%s' "$slug" | openssl dgst -sha256 -hmac "$SUPORTE_TOKEN" -r | cut -d' ' -f1)
   cat >> Caddyfile.tmp <<CADDY
 
 $dominio {
   encode gzip
   # O relatório de suporte só é lido pelo painel, pela rede interna. Pela internet: não existe.
   respond /api/suporte/* 404
+  # A conta de administrador é criada pelo ./nova-clinica.sh por dentro do servidor;
+  # pela internet ninguém consegue "chegar primeiro" e criar a conta.
+  respond /api/auth/setup* 404
 $MCP_BLOQUEIO
   reverse_proxy zf-$slug:4180
 }
@@ -63,7 +72,7 @@ CADDY
     environment:
       APP_URL: "https://$dominio"
       CLOSRFLOW_SEM_EXEMPLOS: "1"
-      CLOSRFLOW_SUPORTE_TOKEN: "\${SUPORTE_TOKEN}"
+      CLOSRFLOW_SUPORTE_TOKEN: "$token_clinica"
     volumes:
       - ./clinicas/$slug:/app/data
     # Cada clínica numa rede própria: uma não enxerga a outra.
@@ -150,6 +159,7 @@ rm -f servicos.tmp
 touch Caddyfile
 cat Caddyfile.tmp > Caddyfile && rm -f Caddyfile.tmp
 mv docker-compose.yml.tmp docker-compose.yml
+chmod 600 Caddyfile docker-compose.yml
 docker compose up -d --remove-orphans   # lê SUPORTE_TOKEN e afins de deploy/.env
 docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || true
 echo "Pronto: $n clínica(s) no ar."

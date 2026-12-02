@@ -78,11 +78,41 @@ export function escapeHtml(str: string): string {
     .replace(/"/g, '&quot;');
 }
 
+const TAGS_PROIBIDAS = 'script,iframe,frame,frameset,object,embed,applet,link,meta,base,form,input,button,textarea,select,noscript,template,svg,math';
+const ATRIBUTOS_URL = ['href', 'src', 'xlink:href', 'action', 'formaction', 'background', 'poster', 'srcset'];
+
+/**
+ * Remove de um HTML tudo o que executa código: scripts, eventos (onclick, onerror…),
+ * links javascript: e afins. Modelos, propostas e textos vindos da IA passam por aqui
+ * antes de aparecer na tela ou na impressão, porque podem ter sido escritos por outra
+ * pessoa (outro perfil, um arquivo importado ou a mensagem de um paciente).
+ */
+export function sanitizarHtml(html: string): string {
+  const bruto = String(html || '');
+  if (!bruto || typeof DOMParser === 'undefined') return bruto ? escapeHtml(bruto) : '';
+  const doc = new DOMParser().parseFromString(`<body>${bruto}</body>`, 'text/html');
+  doc.body.querySelectorAll(TAGS_PROIBIDAS).forEach((el) => el.remove());
+  doc.body.querySelectorAll('*').forEach((el) => {
+    for (const attr of Array.from(el.attributes)) {
+      const nome = attr.name.toLowerCase();
+      const valor = attr.value.replace(/[\u0000-\u0020]/g, '').toLowerCase();
+      if (nome.startsWith('on') || nome === 'srcdoc' || nome === 'formaction') {
+        el.removeAttribute(attr.name);
+      } else if (ATRIBUTOS_URL.includes(nome) && /^(javascript|vbscript|data):/.test(valor) && !/^data:image\/(png|jpe?g|gif|webp);/.test(valor)) {
+        el.removeAttribute(attr.name);
+      } else if (nome === 'style' && /expression\(|javascript:|url\(\s*['"]?\s*(javascript|data:text)/.test(valor)) {
+        el.removeAttribute(attr.name);
+      }
+    }
+  });
+  return doc.body.innerHTML;
+}
+
 export function textToProposalBodyHtml(text: string): string {
   const trimmed = String(text || '').trim();
   if (!trimmed) return '<p>Descreva o escopo, entregáveis, investimento e próximos passos.</p>';
   if (trimmed.startsWith('<') && (trimmed.includes('</p>') || trimmed.includes('</div>') || trimmed.includes('</table>'))) {
-    return trimmed;
+    return sanitizarHtml(trimmed);
   }
   return trimmed
     .split(/\n\s*\n/)
@@ -204,7 +234,6 @@ export function buildProposalPrintHtml(
     <div class="guia-corpo">${sections.corpo}</div>
     <div class="guia-rodape">${sections.rodape}</div>
   </div>
-  <script>window.addEventListener('load', () => { setTimeout(() => window.print(), 220); });</script>
 </body>
 </html>`;
 }
@@ -212,8 +241,15 @@ export function buildProposalPrintHtml(
 export function openHtmlPrintWindow(html: string): boolean {
   const win = window.open('', '_blank', 'width=960,height=1080');
   if (!win) return false;
+  // A janela herda a política de segurança da página (sem scripts embutidos), então a
+  // impressão é disparada daqui, e não por um <script> dentro do HTML.
+  const semScripts = String(html).replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
   win.document.open();
-  win.document.write(html);
+  win.document.write(semScripts);
   win.document.close();
+  win.document.querySelectorAll('[data-imprimir]').forEach((b) => b.addEventListener('click', () => win.print()));
+  const imprimir = () => setTimeout(() => { try { win.focus(); win.print(); } catch {} }, 260);
+  if (win.document.readyState === 'complete') imprimir();
+  else win.addEventListener('load', imprimir);
   return true;
 }

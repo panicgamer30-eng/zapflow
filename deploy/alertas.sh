@@ -12,6 +12,7 @@
 # As chaves são pedidas sem aparecer na tela e ficam só em deploy/.env.
 set -euo pipefail
 cd "$(dirname "$0")"
+umask 077   # .env e temporários com chaves: só o root lê
 [ -f .env ] || { echo "Ligue o painel antes: ./painel.sh painel.seudominio.com.br"; exit 1; }
 
 definir() { # definir CHAVE valor  (grava em .env com aspas simples)

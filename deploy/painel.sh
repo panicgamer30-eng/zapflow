@@ -4,6 +4,7 @@
 # Crie antes o registro DNS do tipo A do domínio apontando para este servidor.
 set -euo pipefail
 cd "$(dirname "$0")"
+umask 077   # .env e temporários com chaves: só o root lê
 dominio="${1:-}"; usuario="${2:-admin}"
 [[ "$dominio" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || { echo "Uso: ./painel.sh painel.seudominio.com.br [usuario]"; exit 1; }
 [[ "$usuario" =~ ^[A-Za-z0-9._-]{3,32}$ ]] || { echo "Usuário inválido (3 a 32 letras, números, . _ -)."; exit 1; }

@@ -58,12 +58,16 @@ const PORT = Number(process.env.PORT || 4180);
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+app.set('case sensitive routing', true);
 app.use(securityHeadersMiddleware);
 app.use(strictCorsMiddleware);
 const captureTrackingBody = (req, _res, buffer) => {
-  if (req.path === '/t/collect') req.trackingRawBody = buffer;
-  if (req.path === '/api/whatsapp/webhook') req.rawBody = buffer; // assinatura da Meta é sobre os bytes crus
+  const caminho = String(req.originalUrl || req.url || '').split('?')[0];
+  if (caminho === '/t/collect') req.trackingRawBody = buffer;
+  if (caminho.toLowerCase() === '/api/whatsapp/webhook') req.rawBody = buffer; // assinatura da Meta é sobre os bytes crus
 };
+// Coletor público de rastreamento: corpo pequeno (as rotas internas aceitam até 10 MB).
+app.use('/t/', express.json({ limit: '16kb', verify: captureTrackingBody }));
 app.use(express.json({ limit: '10mb', verify: captureTrackingBody }));
 registerAuthRoutes(app);
 // Relatório do painel do revendedor: autenticado por token próprio, antes do login de sessão.
@@ -131,7 +135,10 @@ app.get('/api/metrics/unified', async (req, res) => {
     publicApisCount: PUBLIC_API_CATALOG.length,
     googleCalendarStatus: getGoogleCalendarStatus(origin),
   });
-  res.json({ ok: true, ...unified });
+  // Mesmo corte do bootstrap: quem não tem a área financeira não recebe os números financeiros.
+  const perfil = req.authUser?.role || 'admin';
+  const visivel = perfil === 'admin' ? unified : filtrarBootstrap({ unifiedMetrics: unified }, perfil).unifiedMetrics;
+  res.json({ ok: true, ...visivel });
 });
 
 // --- Kanban Transacional (Comercial & Operacional) ---

@@ -85,9 +85,9 @@ export function validatePasswordStrength(password) {
 }
 
 function getClientIp(req) {
-  const fwd = req.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.trim()) return fwd.split(',')[0].trim();
-  return req.socket?.remoteAddress || req.ip || 'unknown';
+  // req.ip respeita o 'trust proxy' (só o Caddy). Ler o X-Forwarded-For cru deixava
+  // qualquer um trocar de IP a cada tentativa e escapar do limite de login.
+  return req.ip || req.socket?.remoteAddress || 'unknown';
 }
 
 function parseCookies(req) {
@@ -196,10 +196,10 @@ export function hasAnyUser() {
 }
 
 // --- In-memory Sliding Window Rate Limiters ---
-function createRateLimiter({ windowMs, max }) {
+function createRateLimiter({ windowMs, max, chave = getClientIp }) {
   const hits = new Map();
   return (req, res, next) => {
-    const ip = getClientIp(req);
+    const ip = chave(req);
     const now = Date.now();
     const arr = (hits.get(ip) || []).filter((ts) => now - ts < windowMs);
     if (arr.length >= max) {
@@ -222,6 +222,12 @@ function createRateLimiter({ windowMs, max }) {
 }
 
 const authRateLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10 });
+// Limite por conta, além do limite por IP: tentar senhas de um e-mail a partir de vários IPs também para.
+const loginPorContaLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  chave: (req) => 'conta:' + String(req.body?.email || '').trim().toLowerCase(),
+});
 const apiRateLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 400 });
 
 // --- Security Headers Middleware ---
@@ -244,7 +250,7 @@ export function securityHeadersMiddleware(req, res, next) {
       "img-src 'self' data: blob: https:",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' data: https://fonts.gstatic.com",
-      "script-src 'self' 'unsafe-inline'",
+      "script-src 'self'",
       "connect-src 'self' https: ws: wss:",
       "media-src 'self' blob: data:",
     ].join('; ')
@@ -269,9 +275,13 @@ function isAllowedOrigin(origin, req) {
         if (new URL(configuredUrl).origin === u.origin) return true;
       } catch {}
     }
-    const h = u.hostname.toLowerCase();
-    if (h === 'localhost' || h === '127.0.0.1' || h === '::1') return true;
-    if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(h)) return true;
+    // Endereços locais só valem quando o próprio sistema está sendo acessado por um endereço
+    // local (instalação no computador da clínica). Num domínio público, outra página aberta
+    // em localhost não pode ler a sessão de quem está logado.
+    const local = (h) => h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h === '::1' ||
+      /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(h);
+    const hostReq = reqHost.replace(/:\d+$/, '');
+    if (local(hostReq) && local(u.hostname.toLowerCase())) return true;
     return false;
   } catch {
     return false;
@@ -333,9 +343,15 @@ const PUBLIC_API_PATHS = new Set([
   '/api/integrations/google-calendar/callback',
 ]);
 
+// Enquanto a senha provisória não for trocada, só estas rotas funcionam.
+const ROTAS_TROCA_SENHA = new Set(['/api/auth/change-password', '/api/auth/status', '/api/auth/logout', '/api/auth/logout-all']);
+
 export function requireAuthMiddleware(req, res, next) {
-  if (!req.path.startsWith('/api/')) return next();
-  if (PUBLIC_API_PATHS.has(req.path)) return next();
+  // O Express casa rotas sem diferenciar maiúsculas; a trava precisa fazer o mesmo,
+  // senão /API/... passaria sem login.
+  const caminho = req.path.toLowerCase();
+  if (!caminho.startsWith('/api/') && caminho !== '/api') return next();
+  if (PUBLIC_API_PATHS.has(caminho)) return next();
 
   // Check API rate limit on all API requests
   return apiRateLimiter(req, res, () => {
@@ -364,11 +380,15 @@ export function requireAuthMiddleware(req, res, next) {
     }
 
     // 4) Perfil: cada perfil só acessa as áreas dele (ver permissoes.mjs)
-    if (!podeAcessar(user.role, req.method, req.path)) {
+    if (user.trocarSenha && !ROTAS_TROCA_SENHA.has(caminho)) {
+      return res.status(403).json({ error: 'Crie uma senha própria antes de continuar.', code: 'TROCAR_SENHA' });
+    }
+
+    if (!podeAcessar(user.role, req.method, caminho)) {
       return res.status(403).json({
         error: 'Seu perfil de usuário não tem acesso a esta área. Fale com o administrador da clínica.',
         code: 'FORBIDDEN_ROLE',
-        area: areaDaRota(req.method, req.path),
+        area: areaDaRota(req.method, caminho),
       });
     }
 
@@ -470,7 +490,7 @@ export function registerAuthRoutes(app) {
     return res.json({ ok: true, user: { id, name, email, role: 'admin' } });
   });
 
-  app.post('/api/auth/login', authRateLimiter, (req, res) => {
+  app.post('/api/auth/login', authRateLimiter, loginPorContaLimiter, (req, res) => {
     if (!hasAnyUser()) {
       return res.status(400).json({ error: 'Nenhuma conta cadastrada ainda. Crie a conta inicial.' });
     }

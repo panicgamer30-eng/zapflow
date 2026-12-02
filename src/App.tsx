@@ -694,7 +694,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (authUser) {
+    // Com senha provisória o servidor só libera a troca de senha; os dados vêm depois dela.
+    if (authUser && !(authUser as { trocarSenha?: boolean }).trocarSenha) {
       loadBootstrap();
     }
   }, [authUser]);
@@ -3176,8 +3177,13 @@ export default function App() {
             obrigatorio={sessao.trocarSenha}
             onClose={() => setShowConta(false)}
             onSenhaTrocada={() => {
+              const eraProvisoria = sessao.trocarSenha;
               setSessao((s) => ({ ...s, trocarSenha: false }));
               setShowConta(false);
+              if (eraProvisoria) {
+                // Atualizar o usuário dispara o carregamento dos dados (efeito acima).
+                setAuthUser((u) => (u ? ({ ...u, trocarSenha: false } as AuthUser) : u));
+              }
             }}
             onSair={handleLogout}
             toast={showToast}

@@ -200,6 +200,10 @@ Faz backup, baixa o código do fork, reconstrói a imagem e reinicia todas as cl
 - **Painel só responde ao Caddy:** além do usuário e senha, o Caddy envia uma chave interna (`PAINEL_CHAVE`, gerada no `deploy/.env`). Uma clínica que tente ler o painel pela rede interna recebe "acesso negado".
 - **Webhook de mensagens com chave:** o endereço `/api/whatsapp/webhook` só aceita mensagens com a chave secreta da instalação (`?token=`) ou com a assinatura válida da Meta (App Secret). O endereço certo, com a chave, aparece em **Configurações → Conexões → WhatsApp**.
 - **MCP fechado por padrão:** o endereço `/mcp` (assistentes de IA externos com acesso total) responde 404 pela internet. Para liberar numa instalação, ponha `MCP_PUBLICO=1` no `deploy/.env` e rode `./gerar.sh`.
+- **Conta de administrador só pelo servidor:** `/api/auth/setup` responde 404 pela internet. A conta é criada pelo `./nova-clinica.sh`, por dentro do servidor, então ninguém consegue "chegar primeiro" no endereço novo.
+- **Token do painel diferente em cada clínica:** derivado do `SUPORTE_TOKEN` mestre. Uma instância comprometida não descobre o token das outras.
+- **Arquivos só para o root:** `Caddyfile`, `docker-compose.yml`, `.env` e as pastas `clinicas/` ficam com permissão 600/700.
+- **Restauração conferida:** `./restaurar.sh` só aceita backup de `backups/<a mesma clínica>/` e recusa arquivos com caminhos ou tipos estranhos. O `./nova-clinica.sh` recusa um identificador cuja pasta já exista (dados de clínica antiga não vão para a nova).
 - **Sem acesso à rede interna a partir do sistema:** ferramentas personalizadas, auditoria de site e leitura de páginas pela Consulta só alcançam endereços públicos. Para uma integração local de propósito (por exemplo, n8n no mesmo servidor), defina `CLOSRFLOW_PERMITIR_REDE_INTERNA=1` no ambiente da instância.
 
 ## Responsabilidades (LGPD)

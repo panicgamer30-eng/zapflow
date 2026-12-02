@@ -67,7 +67,18 @@ export function registerTrackingV3Routes(app, { getTrackingConfig } = {}) {
     if (!allowPublicCollect(ip)) {
       return res.status(429).json({ ok: false, error: 'Rate limit excedido.' });
     }
-    const b = req.body || {};
+    // Rota pública: corta textos longos para ninguém encher o banco com um único envio.
+    const cortar = (v, nivel = 0) => {
+      if (typeof v === 'string') return v.slice(0, 1000);
+      if (Array.isArray(v)) return nivel > 3 ? [] : v.slice(0, 50).map((x) => cortar(x, nivel + 1));
+      if (v && typeof v === 'object') {
+        if (nivel > 3) return {};
+        return Object.fromEntries(Object.entries(v).slice(0, 60).map(([k, x]) => [String(k).slice(0, 80), cortar(x, nivel + 1)]));
+      }
+      return v;
+    };
+    const b = cortar(req.body || {});
+    if (b.identify && typeof b.identify === 'object' && typeof b.identify.name === 'string') b.identify.name = b.identify.name.slice(0, 120);
     const siteKey = String(b.site_key || '').trim();
     const site = siteKey ? db.prepare('SELECT * FROM tracking_sites WHERE public_key = ? AND active = 1').get(siteKey) : null;
     const sandbox = b.is_test === true && req.get('origin') === `${req.protocol}://${req.get('host')}`;

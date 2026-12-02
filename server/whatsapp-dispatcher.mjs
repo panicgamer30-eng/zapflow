@@ -194,8 +194,10 @@ export function registerWhatsAppWebhookRoutes(app, { onIncomingMessage }) {
     const token = req.query['hub.verify_token'];
     const challenge = req.query['hub.challenge'];
     const cfg = getDecryptedConnectionConfig('whatsapp', 'meta');
-    if (mode === 'subscribe' && cfg.verifyToken && token === cfg.verifyToken) {
-      return res.status(200).send(String(challenge || ''));
+    const igual = (a, b) =>
+      crypto.timingSafeEqual(crypto.createHash('sha256').update(String(a)).digest(), crypto.createHash('sha256').update(String(b)).digest());
+    if (mode === 'subscribe' && cfg.verifyToken && token && igual(token, cfg.verifyToken)) {
+      return res.status(200).type('text/plain').send(String(challenge || ''));
     }
     return res.status(403).json({ error: 'Verify token inválido para o webhook da Meta.' });
   });
