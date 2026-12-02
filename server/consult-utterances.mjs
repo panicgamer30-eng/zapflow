@@ -157,9 +157,9 @@ export const INTENT_SEEDS = [
     ],
     slots: {
       name: [
-        'korely',
-        'a korely',
-        'Korely',
+        'natura',
+        'a natura',
+        'Natura',
         'open knowledge',
         'nubank',
         'magazine luiza',
@@ -264,8 +264,8 @@ export const INTENT_SEEDS = [
       domain: [
         'google.com.br',
         'nubank.com.br',
-        'mamaevireidev.com.br',
-        'deidegraca.com.br',
+        'natura.com.br',
+        'magazineluiza.com.br',
         'example.com',
       ],
     },
@@ -397,7 +397,7 @@ export const INTENT_SEEDS = [
     id: 'github',
     catalogId: 'cat_github',
     seeds: ['github {user}', 'perfil github {user}', 'gh {user}', '@{user} github'],
-    slots: { user: ['torvalds', 'matheusmongarde', 'vercel', 'openai'] },
+    slots: { user: ['torvalds', 'octocat', 'vercel', 'openai'] },
   },
   {
     id: 'wikipedia',

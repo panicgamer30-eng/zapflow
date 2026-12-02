@@ -17,12 +17,6 @@ Atendimento, funil, Pix, agenda e agentes de IA no mesmo lugar, sem mensalidade.
 <br />
 
 <a href="#instalação-e-execução"><img src="https://img.shields.io/badge/%E2%AC%87%20Como%20instalar-14532d?style=for-the-badge" alt="Como instalar" height="44" /></a>
-&nbsp;
-<a href="https://chat.whatsapp.com/Ls9XNiIPoM0LmLYgsHRfPV"><img src="https://img.shields.io/badge/Grupo%20no%20WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Grupo do WhatsApp" height="44" /></a>
-
-<br /><br />
-
-<img src="docs/post-x/zapflow-x.png" alt="ZapFlow OS: seu WhatsApp virou CRM" width="100%" />
 
 </div>
 
@@ -45,7 +39,7 @@ Ajustes feitos sobre o ZapFlow original para uso por clínicas no celular:
 ## Instalação rápida
 
 ```bash
-git clone https://github.com/matheusmongarde/zapflow.git
+git clone -b mobile-clinica https://github.com/panicgamer30-eng/zapflow.git
 cd zapflow
 npm install
 npm run build
@@ -135,7 +129,7 @@ O financeiro separa valores recebidos, faturados, em aberto e despesas pagas. O 
 ## Instalação e execução
 
 ```bash
-git clone https://github.com/matheusmongarde/zapflow.git
+git clone -b mobile-clinica https://github.com/panicgamer30-eng/zapflow.git
 cd zapflow
 npm install
 npm run build
@@ -247,12 +241,4 @@ Ao instalar ou usar o ZapFlow você concorda com os [Termos de Uso](./TERMOS-DE-
 
 ## Projeto
 
-ZapFlow OS é desenvolvido por [Matheus Mongarde](https://github.com/matheusmongarde).
-
-### Dedicatória
-
-Este projeto é dedicado ao **Achilles** ([@achillessjunior](https://x.com/achillessjunior)), que acreditou no ZapFlow e bancou a reta final para ele sair do papel. Obrigado, irmão.
-
-### Comunidade
-
-Entre no [grupo do WhatsApp](https://chat.whatsapp.com/Ls9XNiIPoM0LmLYgsHRfPV) para trocar automações, tirar dúvidas e receber as novidades primeiro.
+Baseado no [ZapFlow OS](https://github.com/matheusmongarde/zapflow), criado por Matheus Mongarde e distribuído sob a [licença MIT](./LICENSE). Esta versão traz as adaptações para clínicas descritas no início deste README.

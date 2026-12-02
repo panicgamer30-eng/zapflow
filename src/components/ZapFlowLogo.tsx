@@ -11,7 +11,7 @@ const OPEN_LINES = [
   'Olha o dedo!',
   'Quase derrubei o CRM',
   'Isso aí é assédio kkkk',
-  'Vou chamar o Matheus',
+  'Vou chamar o suporte',
 ];
 
 /** Se o mouse ficar em cima: só essa escada, sem repetir o cardápio inteiro */

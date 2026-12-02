@@ -238,7 +238,7 @@ export function OnboardingWizard({ data, initialStep = 'perfil', onClose, onFini
                   </label>
                   <label className="sys-field">
                     <span>Seu nome</span>
-                    <input required value={operatorName} onChange={(e) => setOperatorName(e.target.value)} placeholder="Ex.: Matheus" />
+                    <input required value={operatorName} onChange={(e) => setOperatorName(e.target.value)} placeholder="Ex.: Ana" />
                   </label>
                   <label className="sys-field">
                     <span>E-mail do operador</span>

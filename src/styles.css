@@ -17102,52 +17102,6 @@ html[data-theme='dark'] .ops-facade-sign-txt {
   font-variant-numeric: tabular-nums;
 }
 
-.ops-builder-link {
-  cursor: pointer;
-}
-.ops-builder-bubble {
-  fill: rgba(255, 255, 255, 0.96);
-  stroke: rgba(234, 179, 8, 0.55);
-  stroke-width: 1.3;
-  filter: drop-shadow(0 8px 18px rgba(15, 23, 42, 0.14));
-}
-html[data-theme='dark'] .ops-builder-bubble {
-  fill: #141820;
-  stroke: rgba(250, 204, 21, 0.58);
-}
-.ops-builder-bubble.is-highlight {
-  stroke: rgba(249, 115, 22, 0.65);
-}
-.ops-builder-bubble-tail {
-  fill: rgba(255, 255, 255, 0.96);
-}
-html[data-theme='dark'] .ops-builder-bubble-tail {
-  fill: #141820;
-}
-.ops-builder-text {
-  font-size: 10.5px;
-  font-weight: 700;
-  fill: #0f172a;
-}
-html[data-theme='dark'] .ops-builder-text {
-  fill: #f8fafc;
-}
-.ops-builder-handle {
-  font-size: 11px;
-  font-weight: 800;
-  fill: #ea580c;
-}
-html[data-theme='dark'] .ops-builder-handle {
-  fill: #fb923c;
-}
-.ops-builder-sub {
-  font-size: 9.5px;
-  font-weight: 500;
-  fill: #475569;
-}
-html[data-theme='dark'] .ops-builder-sub {
-  fill: #cbd5e1;
-}
 html[data-theme='dark'] .ops-room-acronym {
   color: #f8fafc;
 }

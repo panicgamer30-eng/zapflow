@@ -196,7 +196,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
               <span>Seu nome</span>
               <input
                 className="input"
-                placeholder="Ex.: Matheus Mongarde"
+                placeholder="Ex.: Ana Souza"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required

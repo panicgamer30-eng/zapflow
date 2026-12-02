@@ -298,7 +298,7 @@ export const PUBLIC_API_CATALOG = [
     category: 'Governo & Licitações',
     method: 'GET',
     url: 'https://servicodados.ibge.gov.br/api/v2/censos/nomes/{{input}}',
-    sampleInput: 'matheus',
+    sampleInput: 'maria',
     description: 'Estatísticas censitárias oficiais do IBGE sobre frequência de nomes por década no Brasil.',
   },
 
@@ -396,7 +396,7 @@ export const PUBLIC_API_CATALOG = [
     category: 'Tech & Web',
     method: 'GET',
     url: 'https://api.github.com/users/{{input}}',
-    sampleInput: 'matheusmongarde',
+    sampleInput: 'octocat',
     description: 'Consulta bio, repositórios públicos e seguidores para recrutamento e prospecção tech.',
   },
   {
