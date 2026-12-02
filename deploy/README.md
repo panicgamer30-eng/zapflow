@@ -24,13 +24,13 @@ internet ──► Caddy (80/443, HTTPS automático)
 Acesse por SSH como root:
 
 ```bash
-git clone https://github.com/panicgamer30-eng/zapflow.git /opt/zapflow
-cd /opt/zapflow/deploy
+git clone -b mobile-clinica https://github.com/panicgamer30-eng/zapflow.git /opt/closrflow
+cd /opt/closrflow/deploy
 ACME_EMAIL=seu-email@seudominio.com.br ./instalar-servidor.sh
 ```
 
 Instala Docker e firewall (libera só SSH, 80 e 443), liga atualizações de segurança automáticas,
-agenda o backup diário às 03:17 e constrói a imagem do ZapFlow.
+agenda o backup diário às 03:17 e constrói a imagem do ClosrFlow.
 
 ## 3. Cadastrar uma clínica
 
@@ -43,7 +43,7 @@ provisória, mostrada só no terminal. Isso evita que outra pessoa abra o endere
 conta. Entregue a senha à clínica por um canal seguro: no primeiro acesso o sistema obriga a criar
 uma senha própria. Se `SUPORTE_EMAIL` estiver no `deploy/.env`, ele também cria o seu login de suporte.
 
-As instalações de clientes começam **sem dados de exemplo** (`ZAPFLOW_SEM_EXEMPLOS=1`).
+As instalações de clientes começam **sem dados de exemplo** (`CLOSRFLOW_SEM_EXEMPLOS=1`).
 
 ## Perfis de usuário
 

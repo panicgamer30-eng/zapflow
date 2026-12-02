@@ -194,18 +194,18 @@ async function verificar() {
 
   if (novos.length) {
     novos.sort(ordem);
-    const titulo = novos.length === 1 ? `[ZapFlow] ${novos[0].nome}: ${novos[0].texto}` : `[ZapFlow] ${novos.length} problemas nas clínicas`;
+    const titulo = novos.length === 1 ? `[ClosrFlow] ${novos[0].nome}: ${novos[0].texto}` : `[ClosrFlow] ${novos.length} problemas nas clínicas`;
     const ok = await enviar(titulo, novos.map((a) => `${icone[a.nivel]} ${a.nome}: ${a.texto} (desde ${hora(a.desde)})`), novos.map((a) => ({ evento: 'novo', ...a })), 'novo');
     if (ok) for (const a of novos) estado.ativos[`${a.slug}:${a.tipo}`].notificadoEm = agora;
   }
   if (repetir.length) {
     repetir.sort(ordem);
-    const ok = await enviar(`[ZapFlow] Ainda sem solução: ${repetir.length} problema(s)`, repetir.map((a) => `${icone[a.nivel]} ${a.nome}: ${a.texto} (desde ${hora(a.desde)})`), repetir.map((a) => ({ evento: 'continua', ...a })), 'continua');
+    const ok = await enviar(`[ClosrFlow] Ainda sem solução: ${repetir.length} problema(s)`, repetir.map((a) => `${icone[a.nivel]} ${a.nome}: ${a.texto} (desde ${hora(a.desde)})`), repetir.map((a) => ({ evento: 'continua', ...a })), 'continua');
     if (ok) for (const a of repetir) estado.ativos[`${a.slug}:${a.tipo}`].notificadoEm = agora;
   }
   if (resolvidos.length) {
     await enviar(
-      resolvidos.length === 1 ? `[ZapFlow] Resolvido: ${resolvidos[0].nome}` : `[ZapFlow] ${resolvidos.length} problemas resolvidos`,
+      resolvidos.length === 1 ? `[ClosrFlow] Resolvido: ${resolvidos[0].nome}` : `[ClosrFlow] ${resolvidos.length} problemas resolvidos`,
       resolvidos.map((a) => `✅ ${a.nome}: ${a.texto} (de ${hora(a.desde)} até ${hora(agora)})`),
       resolvidos.map((a) => ({ evento: 'resolvido', ...a })),
       'resolvido'
@@ -226,7 +226,7 @@ async function verificar() {
         '',
         ...dados.clinicas.map((c) => `${c.relatorio ? (c.alertas.some((a) => a.nivel === 'critico') ? '🔴' : '🟢') : '🔴'} ${nomeDe(c)}${c.relatorio ? ` · ${c.relatorio.uso.mensagensRecebidas} msgs · ${c.custoTotalBrl.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ' · fora do ar'}`),
       ];
-      if (await enviar('[ZapFlow] Resumo do dia', linhas, [], 'resumo')) estado.ultimoResumo = hoje;
+      if (await enviar('[ClosrFlow] Resumo do dia', linhas, [], 'resumo')) estado.ultimoResumo = hoje;
     }
   }
 
@@ -278,11 +278,11 @@ http
       if (req.headers['x-painel'] !== '1') return json(res, 403, { erro: 'Requisição recusada.' }, sec);
       if (!canaisAtivos().length) return json(res, 400, { erro: 'Nenhum canal configurado. Use ./alertas.sh no servidor.' }, sec);
       const resultados = await notificar({
-        titulo: '[ZapFlow] Teste de alerta',
-        texto: `[ZapFlow] Teste de alerta\n\nSe você recebeu esta mensagem, os avisos do painel estão funcionando.${PAINEL_URL ? `\n\nPainel: ${PAINEL_URL}` : ''}`,
+        titulo: '[ClosrFlow] Teste de alerta',
+        texto: `[ClosrFlow] Teste de alerta\n\nSe você recebeu esta mensagem, os avisos do painel estão funcionando.${PAINEL_URL ? `\n\nPainel: ${PAINEL_URL}` : ''}`,
         eventos: [{ evento: 'teste' }],
       });
-      estado.historico.unshift({ em: new Date().toISOString(), tipo: 'teste', titulo: '[ZapFlow] Teste de alerta', linhas: [], resultados });
+      estado.historico.unshift({ em: new Date().toISOString(), tipo: 'teste', titulo: '[ClosrFlow] Teste de alerta', linhas: [], resultados });
       salvarEstado(estado);
       return json(res, 200, { resultados }, sec);
     }

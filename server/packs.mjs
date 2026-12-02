@@ -152,7 +152,7 @@ export async function auditLeadWebsite(rawUrl) {
   try {
     const res = await fetch(url, {
       redirect: 'follow',
-      headers: { 'User-Agent': 'ZapFlowOS-LeadAuditor/1.0' },
+      headers: { 'User-Agent': 'ClosrFlow-LeadAuditor/1.0' },
       signal: AbortSignal.timeout(8000),
     });
     const html = await res.text();

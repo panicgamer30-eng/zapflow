@@ -220,7 +220,7 @@ dialog::backdrop{background:rgb(0 0 0 / .45)}
         : '<span class="chip"><i class="dot atencao"></i>Nenhum canal configurado. No servidor, rode <code>./alertas.sh</code>.</span>';
       $('#avisos').innerHTML = `<div>${canais}</div><div class="dm" style="margin-top:6px">Verifica a cada ${esc(a.intervaloMin < 1 ? `${Math.round(a.intervaloMin * 60)} s` : `${Math.round(a.intervaloMin)} min`)} · repete a cada ${esc(a.repetirHoras < 1 ? `${Math.max(1, Math.round(a.repetirHoras * 60))} min` : `${Math.round(a.repetirHoras * 10) / 10} h`)} enquanto o problema continuar · ${a.resumoHora != null ? `resumo diário às ${esc(a.resumoHora)} h` : 'sem resumo diário'} · última verificação ${esc(a.ultimaVerificacao ? quando(a.ultimaVerificacao) : 'ainda não feita')}</div>`;
       $('#hist').innerHTML = a.historico.length
-        ? '<div class="dm" style="margin-bottom:4px">Últimos envios</div>' + a.historico.map((h) => `<div class="kv"><span>${esc(tipoTxt[h.tipo] || h.tipo)} · ${esc(h.titulo.replace(/^\[ZapFlow\]\s*/, ''))}</span><b>${esc(quando(h.em))} · ${h.resultados.map((r) => r.ok ? `${esc(r.canal)} ok` : `${esc(r.canal)} falhou: ${esc(r.erro)}`).join(', ')}</b></div>`).join('')
+        ? '<div class="dm" style="margin-bottom:4px">Últimos envios</div>' + a.historico.map((h) => `<div class="kv"><span>${esc(tipoTxt[h.tipo] || h.tipo)} · ${esc(h.titulo.replace(/^\[ClosrFlow\]\s*/, ''))}</span><b>${esc(quando(h.em))} · ${h.resultados.map((r) => r.ok ? `${esc(r.canal)} ok` : `${esc(r.canal)} falhou: ${esc(r.erro)}`).join(', ')}</b></div>`).join('')
         : '<div class="dm">Nenhum aviso enviado ainda.</div>';
     } catch { $('#avisos').textContent = 'Não consegui carregar os avisos.'; }
   }

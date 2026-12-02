@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { db, getSetting, setSetting, uid } from './db.mjs';
 import { PERFIS, acessoSuporte, areaDaRota, podeAcessar } from './permissoes.mjs';
 
-const SESSION_COOKIE = 'zapflow_sid';
+const SESSION_COOKIE = 'closrflow_sid';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 // Ensure auth tables exist

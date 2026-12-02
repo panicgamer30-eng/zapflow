@@ -66,7 +66,7 @@ import {
 import type { AgentSkillItem, BootstrapData, ChatMessage, Contact, OrderItem } from './types';
 import { WorkflowCanvas } from './components/WorkflowCanvas';
 import { VoiceMessagePlayer } from './components/VoiceMessagePlayer';
-import { ZapFlowLogo } from './components/ZapFlowLogo';
+import { ClosrFlowLogo } from './components/ClosrFlowLogo';
 import { CustomersModule } from './components/CustomersModule';
 import { TrackingModule } from './components/TrackingModule';
 import { FinanceModule } from './components/FinanceModule';
@@ -74,7 +74,7 @@ import { KanbanModule } from './components/KanbanModule';
 import { AgendaModule } from './components/AgendaModule';
 import { CatalogModule } from './components/CatalogModule';
 import { NicheCrmHub } from './components/NicheCrmHub';
-import { emitZapFlowSync, subscribeZapFlowSync } from './lib/liveSync';
+import { emitClosrFlowSync, subscribeClosrFlowSync } from './lib/liveSync';
 import { ConsultChat } from './components/ConsultChat';
 import { AGENT_SKILLS } from './agent-skills';
 import { ProposalsModule } from './components/ProposalsModule';
@@ -127,7 +127,7 @@ const NAV_TABS: NavTab[] = [
 const AGENTS_SUBS: AgentsSubTab[] = ['consulta', 'mapa', 'biblioteca', 'conectadas', 'agentes', 'skills'];
 const CONN_SUBS: ConnSubTab[] = ['wa', 'voice', 'ai', 'mcp'];
 const CASH_SUBS: CashSubTab[] = ['visao', 'pix', 'custos', 'estoque', 'previa'];
-const NAV_STORAGE_KEY = 'zapflow-nav';
+const NAV_STORAGE_KEY = 'closrflow-nav';
 
 function loadNavState(): {
   tab: NavTab;
@@ -183,7 +183,7 @@ const SCREEN_META: Record<NavTab, { overline: string; title: string; subtitle: s
 export default function App() {
   const initialNav = useMemo(() => loadNavState(), []);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    const saved = localStorage.getItem('zapflow-theme');
+    const saved = localStorage.getItem('closrflow-theme');
     return saved === 'dark' ? 'dark' : 'light';
   });
   useEffect(() => {
@@ -285,7 +285,7 @@ export default function App() {
   const [vsUrl, setVsUrl] = useState('http://127.0.0.1:3900');
 
   const [pixKey, setPixKey] = useState('');
-  const [pixMerchant, setPixMerchant] = useState('ZAPFLOW');
+  const [pixMerchant, setPixMerchant] = useState('CLOSRFLOW');
   const [pixCity, setPixCity] = useState('SAO PAULO');
 
   // Bloco 2: Funil Operacional, Estoque, Fornecedores & Caixa
@@ -381,7 +381,7 @@ export default function App() {
   const ALL_QUICK_ACTIONS = ALL_QUICK_ACTIONS_TODAS.filter((qa) => pode(qa.aba));
   const [quickActionIds, setQuickActionIds] = useState<string[]>(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('zapflow-quick-actions') || '[]');
+      const saved = JSON.parse(localStorage.getItem('closrflow-quick-actions') || '[]');
       if (Array.isArray(saved) && saved.length > 0) return saved;
     } catch {}
     return ['order', 'contact'];
@@ -389,7 +389,7 @@ export default function App() {
   const toggleQuickAction = (id: string) => {
     setQuickActionIds((prev) => {
       const next = prev.includes(id) ? (prev.length > 1 ? prev.filter((x) => x !== id) : prev) : [...prev, id];
-      localStorage.setItem('zapflow-quick-actions', JSON.stringify(next));
+      localStorage.setItem('closrflow-quick-actions', JSON.stringify(next));
       return next;
     });
   };
@@ -575,7 +575,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('zapflow-theme', theme);
+    localStorage.setItem('closrflow-theme', theme);
   }, [theme]);
 
   useEffect(() => {
@@ -603,11 +603,11 @@ export default function App() {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ skills }),
       });
       if (!response.headers.get('content-type')?.includes('application/json')) {
-        throw new Error(`O servidor respondeu fora do formato da API (HTTP ${response.status}). Reinicie o servidor do ZapFlow com npm start e atualize a página.`);
+        throw new Error(`O servidor respondeu fora do formato da API (HTTP ${response.status}). Reinicie o servidor do ClosrFlow com npm start e atualize a página.`);
       }
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || `Erro HTTP ${response.status}`);
-      if (!result.ok || !Array.isArray(result.skills)) throw new Error('O servidor não confirmou as skills salvas. Reinicie o servidor do ZapFlow e tente novamente.');
+      if (!result.ok || !Array.isArray(result.skills)) throw new Error('O servidor não confirmou as skills salvas. Reinicie o servidor do ClosrFlow e tente novamente.');
       setData(previous => previous ? { ...previous, agents: previous.agents.map(item => item.id === agentId ? { ...item, skills: result.skills } : item) } : previous);
       showToast(`Skill ${enabled ? 'vinculada a' : 'removida de'} ${agent.name}`);
     } catch (error) {
@@ -644,7 +644,7 @@ export default function App() {
     }
     if (json.pixConfig) {
       setPixKey(json.pixConfig.key || '');
-      setPixMerchant(json.pixConfig.merchantName || 'ZAPFLOW');
+      setPixMerchant(json.pixConfig.merchantName || 'CLOSRFLOW');
       setPixCity(json.pixConfig.city || 'SAO PAULO');
     }
     if (!selectedContactId && json.contacts.length > 0) {
@@ -659,7 +659,7 @@ export default function App() {
   }, [dashDays]);
 
   useEffect(() => {
-    return subscribeZapFlowSync(({ domains }) => {
+    return subscribeClosrFlowSync(({ domains }) => {
       if (domains.includes('all') || domains.includes('dashboard') || domains.includes('agenda') || domains.includes('connections')) {
         loadBootstrap();
       }
@@ -852,7 +852,7 @@ export default function App() {
       const out = await res.json().catch(() => ({ ok: false }));
       if (!res.ok || !out.ok) throw new Error(out.error || 'Erro ao alterar etapa.');
       await loadBootstrap();
-      emitZapFlowSync(['kanban', 'dashboard', 'finance']);
+      emitClosrFlowSync(['kanban', 'dashboard', 'finance']);
       if (out.paymentNotice) {
         showToast(out.paymentNotice);
       } else {
@@ -949,7 +949,7 @@ export default function App() {
   const mcpSnippet = JSON.stringify(
     {
       mcpServers: {
-        'zapflow-crm': {
+        'closrflow-crm': {
           url: data.mcp.endpoint,
           headers: { Authorization: `Bearer ${data.mcp.token}` },
         },
@@ -979,16 +979,16 @@ export default function App() {
         <aside className={`sidebar ${sidebarMini ? 'mini' : ''}`} aria-label="Navegação principal">
           <div className="brand-bar">
             <div className="brand-left">
-              <ZapFlowLogo
+              <ClosrFlowLogo
                 size={42}
-                title={sidebarMini ? 'Expandir menu' : 'ZapFlow OS'}
+                title={sidebarMini ? 'Expandir menu' : 'ClosrFlow'}
                 onClick={() => sidebarMini && setSidebarMini(false)}
               />
               {!sidebarMini && (
                 <div style={{ minWidth: 0 }}>
                   <div className="brand-sub">{data.companyProfile?.companyName || 'Operação local'}</div>
                   <div className="brand-word">
-                    ZapFlow <span className="brand-badge">PRO</span>
+                    ClosrFlow <span className="brand-badge">PRO</span>
                   </div>
                 </div>
               )}

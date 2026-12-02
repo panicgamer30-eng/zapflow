@@ -1,4 +1,4 @@
-/* ZapFlow OS — Design System inspirado em Tasklify, Clarity, Daily Operation, Maham & Active Days */
+/* ClosrFlow — Design System inspirado em Tasklify, Clarity, Daily Operation, Maham & Active Days */
 
 :root {
   /* Superfícies nítidas (Light Mode editorial SaaS) */
@@ -7418,7 +7418,7 @@ html[data-theme='dark'] .app-shell.consulta-stage .main-area {
     var(--fundo);
 }
 
-/* ========== Consulta ZapFlow — uma superfície só (sem quadro) ========== */
+/* ========== Consulta ClosrFlow — uma superfície só (sem quadro) ========== */
 .zf-consult {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
@@ -9015,7 +9015,7 @@ html[data-theme='dark'] .zf-composer {
 }
 
 /* ============================================================================
-   CONEXOES, API E CHAVES, CONTA E TRAVAS (Garimpo -> ZapFlow) (.sys-*)
+   CONEXOES, API E CHAVES, CONTA E TRAVAS (Garimpo -> ClosrFlow) (.sys-*)
    ============================================================================ */
 .sys-hub {
   display: flex;
@@ -9970,7 +9970,7 @@ html[data-theme='dark'] .zf-composer {
 }
 
 /* ============================================================================
-   ONBOARDING WIZARD (Garimpo /instalar -> ZapFlow) (.onb-*)
+   ONBOARDING WIZARD (Garimpo /instalar -> ClosrFlow) (.onb-*)
    ============================================================================ */
 .onb-overlay {
   position: fixed;
@@ -10815,7 +10815,7 @@ html[data-theme='dark'] .zf-composer {
 
 
 /* ============================================================================
-   EDITOR DE PROPOSTA A4 (Modelo Guia de secretaria-saude -> ZapFlow) (.guia-*)
+   EDITOR DE PROPOSTA A4 (Modelo Guia de secretaria-saude -> ClosrFlow) (.guia-*)
    ============================================================================ */
 .guia-studio {
   display: flex;

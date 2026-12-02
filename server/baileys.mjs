@@ -52,7 +52,7 @@ export async function connectWhatsApp() {
       auth: state,
       printQRInTerminal: false,
       logger: silentLogger,
-      browser: ['ZapFlow OS', 'Chrome', '1.0.0'],
+      browser: ['ClosrFlow', 'Chrome', '1.0.0'],
       syncFullHistory: false,
     });
 

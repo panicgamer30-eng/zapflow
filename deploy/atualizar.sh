@@ -5,6 +5,6 @@ set -euo pipefail
 cd "$(dirname "$0")"
 ./backup.sh
 git -C .. pull --ff-only
-docker build -t zapflow:latest ..
+docker build -t closrflow:latest ..
 docker compose up -d
 echo "Atualizado."

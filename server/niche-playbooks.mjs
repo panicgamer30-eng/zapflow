@@ -31,7 +31,7 @@ export const NICHE_PLAYBOOKS = [
       'Parceria com dermatologistas, salões e barbearias (UTM medium=parceiro)',
       'Orgânico Instagram/TikTok → link rastreado na bio',
     ],
-    // Os ids reaproveitam as etapas padrão do ZapFlow para não quebrar leads já cadastrados.
+    // Os ids reaproveitam as etapas padrão do ClosrFlow para não quebrar leads já cadastrados.
     stages: ['Primeiro contato', 'Avaliação agendada', 'Tricoscopia realizada', 'Protocolo proposto', 'Em tratamento', 'Retorno / manutenção'],
     stagePreset: {
       commercial: [
@@ -74,7 +74,7 @@ export const NICHE_PLAYBOOKS = [
       'Google Ads (busca: “advogado trabalhista [cidade]”)',
       'Meta Ads (remarketing de conteúdo jurídico)',
       'Indicação de cliente (link /r/indicacao)',
-      'SEO / site com snippet ZapFlow nos CTAs de WhatsApp',
+      'SEO / site com snippet ClosrFlow nos CTAs de WhatsApp',
       'Parceria com contadores (UTM medium=parceiro)',
     ],
     stages: ['Novo lead', 'Triagem da causa', 'Consulta DataJud', 'Proposta de honorários', 'Contrato / Fechado'],

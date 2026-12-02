@@ -1,5 +1,5 @@
 /**
- * ZapFlow Financeiro 3.0 — Rotas HTTP (/api/finance/v3/*)
+ * ClosrFlow Financeiro 3.0 — Rotas HTTP (/api/finance/v3/*)
  */
 import { db, getSetting, uid } from './db.mjs';
 import { generatePixCharge } from './pix.mjs';
@@ -214,7 +214,7 @@ export function registerFinanceV3Routes(app) {
 
   app.post('/api/finance/v3/pix-charges', async (req, res) => {
     const b = req.body || {};
-    const pixCfg = getSetting('pix_config', { key: '', merchantName: 'ZAPFLOW', city: 'SAO PAULO' });
+    const pixCfg = getSetting('pix_config', { key: '', merchantName: 'CLOSRFLOW', city: 'SAO PAULO' });
     const key = String(b.pix_key || pixCfg.key || '').trim();
     const amount = Number(b.amount || 0);
     if (!key) return res.status(400).json({ ok: false, error: 'Configure sua chave Pix primeiro.' });
@@ -222,10 +222,10 @@ export function registerFinanceV3Routes(app) {
 
     const pix = await generatePixCharge({
       key,
-      merchantName: pixCfg.merchantName || 'ZAPFLOW',
+      merchantName: pixCfg.merchantName || 'CLOSRFLOW',
       city: pixCfg.city || 'SAO PAULO',
       amount,
-      description: b.description || 'Cobrança ZapFlow',
+      description: b.description || 'Cobrança ClosrFlow',
     });
     if (!pix.ok) return res.status(400).json(pix);
 

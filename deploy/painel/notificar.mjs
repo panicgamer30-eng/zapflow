@@ -68,7 +68,7 @@ export const CANAIS = {
       return http(env('ALERTA_WEBHOOK_URL'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ origem: 'painel-zapflow', titulo, texto, eventos: eventos || [] }),
+        body: JSON.stringify({ origem: 'painel-closrflow', titulo, texto, eventos: eventos || [] }),
       });
     },
   },

@@ -39,10 +39,10 @@ type Mood = 'idle' | 'hover' | 'rage' | 'nuke' | 'boom' | 'joke';
 type BubbleKind = 'hover' | 'leave' | 'rage' | 'joke' | null;
 
 /* Logo / Bot interativo — olhos seguem o cursor + falas zoadas no hero */
-export function ZapFlowLogo({
+export function ClosrFlowLogo({
   size = 42,
   onClick,
-  title = 'ZapFlow OS',
+  title = 'ClosrFlow',
   className = '',
   hero = false,
 }: {

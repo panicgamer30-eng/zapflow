@@ -15,9 +15,9 @@ fi
 . ./.env
 mkdir -p backups && chgrp 1000 backups 2>/dev/null || true; chmod 750 backups
 
-if ! docker image inspect zapflow:latest >/dev/null 2>&1; then
-  echo "Construindo a imagem do ZapFlow (primeira vez demora alguns minutos)..."
-  docker build -t zapflow:latest ..
+if ! docker image inspect closrflow:latest >/dev/null 2>&1; then
+  echo "Construindo a imagem do ClosrFlow (primeira vez demora alguns minutos)..."
+  docker build -t closrflow:latest ..
 fi
 
 {
@@ -29,7 +29,7 @@ fi
 
 cat > docker-compose.yml.tmp <<'YML'
 # Arquivo gerado por gerar.sh — não edite à mão.
-name: zapflow
+name: closrflow
 services:
   caddy:
     image: caddy:2
@@ -59,13 +59,13 @@ $dominio {
 CADDY
   cat >> docker-compose.yml.tmp <<YML
   zf-$slug:
-    image: zapflow:latest
+    image: closrflow:latest
     init: true
     restart: unless-stopped
     environment:
       APP_URL: "https://$dominio"
-      ZAPFLOW_SEM_EXEMPLOS: "1"
-      ZAPFLOW_SUPORTE_TOKEN: "\${SUPORTE_TOKEN}"
+      CLOSRFLOW_SEM_EXEMPLOS: "1"
+      CLOSRFLOW_SUPORTE_TOKEN: "\${SUPORTE_TOKEN}"
     volumes:
       - ./clinicas/$slug:/app/data
     mem_limit: 768m

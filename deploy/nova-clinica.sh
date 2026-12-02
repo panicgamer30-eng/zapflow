@@ -16,7 +16,7 @@ echo "$slug $dominio" >> clinicas.conf
 
 echo "Esperando a instância de $slug ficar pronta..."
 for _ in $(seq 1 60); do
-  st=$(docker inspect -f '{{.State.Health.Status}}' "zapflow-zf-$slug-1" 2>/dev/null || true)
+  st=$(docker inspect -f '{{.State.Health.Status}}' "closrflow-zf-$slug-1" 2>/dev/null || true)
   [ "$st" = "healthy" ] && break
   sleep 2
 done

@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(__dirname, '..', 'data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
-export const DB_PATH = process.env.NODE_ENV === 'test' && process.env.ZAPFLOW_TEST_MEMORY === '1' ? ':memory:' : path.join(DATA_DIR, 'crm.sqlite');
+export const DB_PATH = process.env.NODE_ENV === 'test' && process.env.CLOSRFLOW_TEST_MEMORY === '1' ? ':memory:' : path.join(DATA_DIR, 'crm.sqlite');
 export const db = new DatabaseSync(DB_PATH);
 
 db.exec(`
@@ -198,7 +198,7 @@ export function uid(prefix = 'id') {
 
 export function seedDefaults() {
   // Instalações de clientes (deploy/) começam vazias: sem contatos, produtos, pedidos e despesas de exemplo.
-  const SEM_EXEMPLOS = process.env.ZAPFLOW_SEM_EXEMPLOS === '1';
+  const SEM_EXEMPLOS = process.env.CLOSRFLOW_SEM_EXEMPLOS === '1';
   if (!getSetting('mcp_token')) {
     setSetting('mcp_token', 'zfw_' + crypto.randomBytes(20).toString('hex'));
   }

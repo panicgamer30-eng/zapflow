@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Calendar, CheckCircle2, Copy, ExternalLink, RefreshCw, Unlink } from 'lucide-react';
 import type { GoogleCalendarStatus } from '../types';
-import { emitZapFlowSync } from '../lib/liveSync';
+import { emitClosrFlowSync } from '../lib/liveSync';
 
 interface Props {
   initialStatus?: GoogleCalendarStatus;
@@ -64,7 +64,7 @@ export function GoogleCalendarConnectionPanel({ initialStatus, refreshBootstrap,
         setStatus(out);
         setClientSecret('');
         await refreshBootstrap();
-        emitZapFlowSync(['agenda', 'connections']);
+        emitClosrFlowSync(['agenda', 'connections']);
         onToast('Configuração do Google Calendar salva.');
       }
     } finally {
@@ -114,7 +114,7 @@ export function GoogleCalendarConnectionPanel({ initialStatus, refreshBootstrap,
       const out = await r.json();
       if (out.ok) {
         await Promise.all([loadStatus(), refreshBootstrap()]);
-        emitZapFlowSync(['agenda']);
+        emitClosrFlowSync(['agenda']);
         onToast(`Sincronizado: +${out.created} novo(s), ${out.updated} atualizado(s), ${out.canceled} cancelado(s).`);
       } else {
         onToast(out.error || 'Falha ao sincronizar Google Calendar.');
@@ -131,7 +131,7 @@ export function GoogleCalendarConnectionPanel({ initialStatus, refreshBootstrap,
       setStatus(out);
       setTestResult(null);
       await refreshBootstrap();
-      emitZapFlowSync(['agenda', 'connections']);
+      emitClosrFlowSync(['agenda', 'connections']);
       onToast('Conta Google Calendar desconectada. Você pode reconectar quando quiser.');
     }
   };
@@ -146,7 +146,7 @@ export function GoogleCalendarConnectionPanel({ initialStatus, refreshBootstrap,
     if (out.ok) {
       setStatus(out);
       await refreshBootstrap();
-      emitZapFlowSync(['agenda']);
+      emitClosrFlowSync(['agenda']);
       onToast(`Calendário ativo alterado para ${out.selectedCalendarSummary}.`);
     }
   };

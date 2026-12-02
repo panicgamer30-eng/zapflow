@@ -1,5 +1,5 @@
 // ============================================================================
-// ZapFlow OS — Integração Oficial Google Calendar & Google Meet + Agenda Engine
+// ClosrFlow — Integração Oficial Google Calendar & Google Meet + Agenda Engine
 // OAuth2 oficial, seleção de calendário, sincronização bidirecional (syncToken),
 // disponibilidade sem conflitos, criação real de Google Meet (nunca links
 // fictícios), reagendamento preservando link, cancelamento, histórico completo,
@@ -103,7 +103,7 @@ export function initAgendaSchema() {
     'ALTER TABLE meetings ADD COLUMN google_etag TEXT',
     'ALTER TABLE meetings ADD COLUMN google_html_link TEXT',
     "ALTER TABLE meetings ADD COLUMN meet_status TEXT NOT NULL DEFAULT 'none'",
-    "ALTER TABLE meetings ADD COLUMN source TEXT NOT NULL DEFAULT 'zapflow'",
+    "ALTER TABLE meetings ADD COLUMN source TEXT NOT NULL DEFAULT 'closrflow'",
     'ALTER TABLE meetings ADD COLUMN confirmation_sent_at TEXT',
     'ALTER TABLE meetings ADD COLUMN last_notified_hash TEXT',
     'ALTER TABLE meetings ADD COLUMN cancel_reason TEXT',
@@ -621,7 +621,7 @@ export async function getAvailability({ date, durationMinutes = 30, actor = 'own
   for (const m of localMeetings) {
     try {
       const t = normalizeStartEnd(m.scheduled_at, m.duration_minutes || 30);
-      busy.push({ startMs: t.startMs, endMs: t.endMs, source: 'zapflow', title: m.title, meetingId: m.id });
+      busy.push({ startMs: t.startMs, endMs: t.endMs, source: 'closrflow', title: m.title, meetingId: m.id });
     } catch {}
   }
 
@@ -744,7 +744,7 @@ async function notifyContactAboutMeeting({ meeting, contact, kind, linkChanged =
       uid('msg'),
       contact.id,
       'ai',
-      'Agenda · ZapFlow',
+      'Agenda · ClosrFlow',
       text,
       JSON.stringify({ meetingId: meeting.id, kind, meetUrl: meeting.meet_url || null, ...wa }),
       now
@@ -852,11 +852,11 @@ export async function createMeeting(payload = {}, { actor = 'owner' } = {}) {
       const calId = encodeURIComponent(cfg.selectedCalendarId || 'primary');
       const evBody = {
         summary: title,
-        description: [payload.notes || '', `Cliente: ${contact.name} (${contact.phone})`, `Ref ZapFlow: ${id}`].filter(Boolean).join('\n'),
+        description: [payload.notes || '', `Cliente: ${contact.name} (${contact.phone})`, `Ref ClosrFlow: ${id}`].filter(Boolean).join('\n'),
         start: { dateTime: timing.startIso, timeZone: cfg.automation.timezone || 'America/Sao_Paulo' },
         end: { dateTime: timing.endIso, timeZone: cfg.automation.timezone || 'America/Sao_Paulo' },
         attendees: attendees.map((a) => ({ email: a.email, ...(a.displayName ? { displayName: a.displayName } : {}) })),
-        extendedProperties: { private: { zapflowMeetingId: id, contactId } },
+        extendedProperties: { private: { closrflowMeetingId: id, contactId } },
       };
       if (wantMeet && !manualMeet) {
         evBody.conferenceData = {
@@ -906,7 +906,7 @@ export async function createMeeting(payload = {}, { actor = 'owner' } = {}) {
       id, contact_id, title, scheduled_at, end_at, duration_minutes, meet_url, meet_status,
       notes, status, agent_id, deal_id, attendees_json, google_event_id, google_calendar_id,
       google_etag, google_html_link, source, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?, ?, ?, ?, ?, 'zapflow', ?, ?)`
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'scheduled', ?, ?, ?, ?, ?, ?, ?, 'closrflow', ?, ?)`
   ).run(
     id,
     contactId,
@@ -1028,7 +1028,7 @@ export async function updateMeeting(meetingId, patch = {}, { actor = 'owner' } =
       const calId = encodeURIComponent(cur.google_calendar_id || cfg.selectedCalendarId || 'primary');
       const gBody = {
         summary: nextTitle,
-        description: [nextNotes, contact ? `Cliente: ${contact.name} (${contact.phone})` : '', `Ref ZapFlow: ${cur.id}`].filter(Boolean).join('\n'),
+        description: [nextNotes, contact ? `Cliente: ${contact.name} (${contact.phone})` : '', `Ref ClosrFlow: ${cur.id}`].filter(Boolean).join('\n'),
         start: { dateTime: timing.startIso, timeZone: cfg.automation.timezone || 'America/Sao_Paulo' },
         end: { dateTime: timing.endIso, timeZone: cfg.automation.timezone || 'America/Sao_Paulo' },
         attendees: nextAttendees.map((a) => ({ email: a.email, ...(a.displayName ? { displayName: a.displayName } : {}) })),
@@ -1200,7 +1200,7 @@ export async function cancelMeeting(meetingId, { reason = '', actor = 'owner', s
 }
 
 // ============================================================================
-// Sincronização Bidirecional (Google Calendar -> ZapFlow) com syncToken + Dedup
+// Sincronização Bidirecional (Google Calendar -> ClosrFlow) com syncToken + Dedup
 // ============================================================================
 
 export async function syncFromGoogleCalendar({ fullResync = false } = {}) {

@@ -1,4 +1,4 @@
-# Imagem de produção do ZapFlow (uma instância por clínica; dados em /app/data).
+# Imagem de produção do ClosrFlow (uma instância por clínica; dados em /app/data).
 # Imagem completa: traz git, usado pelo npm para a dependência libsignal (vem do GitHub)
 FROM node:22-bookworm AS build
 WORKDIR /app

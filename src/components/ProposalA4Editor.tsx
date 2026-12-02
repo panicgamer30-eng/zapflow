@@ -65,7 +65,7 @@ const DOC_KIND_LABEL: Record<string, string> = {
   aviso: 'AVISO / COMUNICADO',
 };
 
-export function ProposalA4Editor({ proposal, contact, systemName = 'ZapFlow OS', pixKey = '', templateMode = false, onSaveTemplate }: Props) {
+export function ProposalA4Editor({ proposal, contact, systemName = 'ClosrFlow', pixKey = '', templateMode = false, onSaveTemplate }: Props) {
   const [margins, setMargins] = useState<ProposalMarginsCm>(() => ({ ...DEFAULT_PROPOSAL_MARGINS }));
   const [themeId, setThemeId] = useState<A4ThemeId>('executivo');
   const [scale, setScale] = useState(0.9);
@@ -86,7 +86,7 @@ export function ProposalA4Editor({ proposal, contact, systemName = 'ZapFlow OS',
   const bodyRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
 
-  const storageKey = `zapflow-a4-${proposal.id}`;
+  const storageKey = `closrflow-a4-${proposal.id}`;
 
   const varValues = useMemo<Record<string, string>>(() => {
     const created = new Date(proposal.created_at);

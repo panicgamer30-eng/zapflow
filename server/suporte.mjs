@@ -1,6 +1,6 @@
 // Relatório de suporte para o painel do revendedor.
 // Só números agregados: nenhum nome, telefone, conversa ou áudio de paciente sai daqui.
-// Ligado apenas quando ZAPFLOW_SUPORTE_TOKEN está definido; o Caddy bloqueia /api/suporte/
+// Ligado apenas quando CLOSRFLOW_SUPORTE_TOKEN está definido; o Caddy bloqueia /api/suporte/
 // para quem vem da internet, então só o painel (rede interna do Docker) alcança esta rota.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -14,7 +14,7 @@ const DATA_DIR = path.join(ROOT, 'data');
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 
 function tokenOk(req) {
-  const expected = String(process.env.ZAPFLOW_SUPORTE_TOKEN || '');
+  const expected = String(process.env.CLOSRFLOW_SUPORTE_TOKEN || '');
   const header = String(req.headers.authorization || '');
   const got = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   if (!expected || !got) return false;
@@ -149,7 +149,7 @@ export function buildSupportReport({ days = 30, getWhatsAppStatus } = {}) {
     periodoDias: win,
     instancia: {
       versao: PKG.version,
-      build: process.env.ZAPFLOW_BUILD || null,
+      build: process.env.CLOSRFLOW_BUILD || null,
       node: process.version,
       ligadoHaHoras: Number((process.uptime() / 3600).toFixed(1)),
       memoriaMb: Math.round(process.memoryUsage().rss / 1048576),

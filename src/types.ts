@@ -273,7 +273,7 @@ export interface MeetingItem {
   google_event_id?: string | null;
   google_calendar_id?: string | null;
   google_html_link?: string | null;
-  source?: 'zapflow' | 'google';
+  source?: 'closrflow' | 'google';
   confirmation_sent_at?: string | null;
   cancel_reason?: string | null;
   updated_at?: string | null;
