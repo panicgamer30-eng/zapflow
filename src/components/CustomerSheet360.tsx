@@ -57,7 +57,8 @@ type Props = {
   openProposals?: () => void;
 };
 
-const STAGE_OPTIONS = [
+// Usada só quando o funil da clínica ainda não tem etapas salvas.
+const STAGE_FALLBACK = [
   { id: 'novo', label: 'Novo' },
   { id: 'qualificacao', label: 'Em análise' },
   { id: 'proposta', label: 'Proposta' },
@@ -111,6 +112,12 @@ export function CustomerSheet360({
   newOrderFor,
   openProposals,
 }: Props) {
+  // As mesmas etapas do funil da clínica (ex.: funil de tricoscopia), mais "Perdido",
+  // que só existe aqui na ficha.
+  const stageOptions = useMemo(() => {
+    const base = data.commercialStages?.length ? data.commercialStages : STAGE_FALLBACK.filter((s) => s.id !== 'perdido');
+    return base.some((s) => s.id === 'perdido') ? base : [...base, { id: 'perdido', label: 'Perdido' }];
+  }, [data.commercialStages]);
   const [tab, setTab] = useState<SheetTab>('mapa');
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -278,11 +285,11 @@ export function CustomerSheet360({
       items.push({
         at: c.last_message_at,
         label: 'Última conversa no WhatsApp',
-        sub: `Etapa atual: ${STAGE_OPTIONS.find((s) => s.id === c.stage)?.label || c.stage}`,
+        sub: `Etapa atual: ${stageOptions.find((s) => s.id === c.stage)?.label || c.stage}`,
       });
     }
     return items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  }, [c, channel, liveOrders, proposals, meetings]);
+  }, [c, channel, liveOrders, proposals, meetings, stageOptions]);
 
   const handlePrintDossier = (themeId: A4ThemeId = 'executivo') => {
     setPrintMenuOpen(false);
@@ -341,7 +348,7 @@ export function CustomerSheet360({
               disabled={saving}
               onChange={(e) => patchCustomer({ stage: e.target.value }, 'Etapa atualizada.')}
             >
-              {STAGE_OPTIONS.map((s) => (
+              {stageOptions.map((s) => (
                 <option key={s.id} value={s.id}>Etapa: {s.label}</option>
               ))}
             </select>
@@ -568,7 +575,7 @@ export function CustomerSheet360({
                   <span className="mono mm-hub-phone">{fmtPhone(c.phone)}</span>
                   <div className="mm-hub-pills">
                     <span>{statusLabel}</span>
-                    <span>{STAGE_OPTIONS.find((s) => s.id === c.stage)?.label || c.stage}</span>
+                    <span>{stageOptions.find((s) => s.id === c.stage)?.label || c.stage}</span>
                   </div>
                   <div className="mm-hub-ltv">
                     <small>{revenue > 0 ? 'Faturado (pedidos)' : 'Em negociação'}</small>

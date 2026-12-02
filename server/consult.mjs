@@ -43,6 +43,7 @@ import { getLiveMindMap, rebuildKnowledgeGraph } from './intel/graph.mjs';
 import { reindexConsultFts } from './intel/search.mjs';
 import { reason, isCrmish, interpret } from './intel/reasoner.mjs';
 import { groundContext, isFollowUpQuestion } from './intel/session-context.mjs';
+import { fetchPublico } from './rede-segura.mjs';
 
 function packOut(payload, step) {
   return humanizeConsultPayload(attachMethodMeta(payload, step));
@@ -95,29 +96,15 @@ const INTENT_ROUTE_ID = {
   dns: 'dns',
 };
 
-const KNOWN_BRANDS = {
-  korely: {
-    name: 'Korely',
-    blurb:
-      'Produto do Matheus: kit de sistemas (Barbearia, Pet shop e Estética) — pagamento único R$ 97.',
-    site: 'deidegraca.com.br',
-    tags: ['SaaS', 'nicho local', 'pagamento único'],
-  },
-  notholy: {
-    name: 'NotHoly',
-    blurb:
-      'Provedor BR de modelos de IA uncensored/abliterated pra segurança ofensiva (RE, pentest, malware, OSINT). Chat, CLI, VS Code e API compatível OpenAI/Anthropic — paga por token.',
-    site: 'notholy.com',
-    tags: ['IA', 'segurança ofensiva', 'API', 'pay-per-token'],
-  },
-};
+// Marcas que a Consulta conhece de antemão. Vazio de propósito: nada de propaganda embutida.
+const KNOWN_BRANDS = {};
 
 const DOMAIN_TLDS = ['.com', '.com.br', '.io', '.app', '.ai', '.dev', '.net', '.co'];
 
 async function fetchPageMeta(url) {
   const started = Date.now();
   try {
-    const r = await fetch(url, {
+    const r = await fetchPublico(url, {
       method: 'GET',
       headers: { 'User-Agent': UA, Accept: 'text/html' },
       redirect: 'follow',
@@ -312,7 +299,7 @@ async function runWhoIs(subjectRaw) {
     return {
       ok: false,
       title: 'Quem / o quê',
-      answer: 'Manda o nome (empresa, marca, pessoa pública). Ex: `quem é a Korely`.',
+      answer: 'Manda o nome (empresa, marca, pessoa pública). Ex: `quem é a Natura`.',
       sources: [],
     };
   }
@@ -355,7 +342,7 @@ async function runWhoIs(subjectRaw) {
         known.tags?.length ? `Tags: ${known.tags.join(' · ')}` : null
       )
     );
-    sources.push({ name: 'Base local ZapFlow', note: 'marca conhecida' });
+    sources.push({ name: 'Base local ClosrFlow', note: 'marca conhecida' });
   }
 
   let products = [];
@@ -533,7 +520,7 @@ async function runWhoIs(subjectRaw) {
   };
 }
 
-const UA = 'ZapFlowOS/1.0 Consulta (+https://zapflow.local)';
+const UA = 'ClosrFlow/1.0 Consulta (+https://closrflow.local)';
 
 async function hitCatalog(id, input = '') {
   const tool = PUBLIC_API_CATALOG.find((c) => c.id === id);
@@ -560,7 +547,7 @@ async function hitCatalog(id, input = '') {
       opts.body = tool.bodyTemplate.replaceAll('{{input}}', param);
       if (!headers['Content-Type']) headers['Content-Type'] = 'application/json';
     }
-    const r = await fetch(url, opts);
+    const r = await fetchPublico(url, opts);
     const text = await r.text();
     let json = null;
     try {
@@ -1115,7 +1102,7 @@ const ROUTES = [
         .replace(/.*(nome|nomes|frequencia|ibge)\s*/i, '')
         .replace(/[?:]/g, '')
         .trim()
-        .split(/\s+/)[0] || 'matheus',
+        .split(/\s+/)[0] || 'maria',
     format: (r) => summarizeJson(r.json),
     title: 'Frequência de nomes (IBGE)',
   },
@@ -1744,8 +1731,6 @@ const WELL_KNOWN_SITES = {
   twitter: 'x.com',
   x: 'x.com',
   tiktok: 'tiktok.com',
-  notholy: 'notholy.com',
-  korely: 'deidegraca.com.br',
 };
 
 function parseSiteQuestion(raw) {
@@ -1913,7 +1898,7 @@ export async function consultQuery(question, context = null) {
         matches: enrichMatchesWithContext(context.matches),
         actions: context.actions || [],
         data: { ...(context.data || {}), client: ctx },
-        sources: [{ name: 'CRM ZapFlow', note: 'sqlite' }],
+        sources: [{ name: 'CRM ClosrFlow', note: 'sqlite' }],
         question: q,
         corrected: Boolean(corrected),
       });
@@ -2069,7 +2054,7 @@ export async function consultQuery(question, context = null) {
     }
   }
 
-  // “abre a ficha da Korely” sem foco ainda → monta ficha e abre board
+  // “abre a ficha da Natura” sem foco ainda → monta ficha e abre board
   {
     const openNamed = q.match(
       /\b(?:abre|abrir|mostra|mostrar|exibe|exibir|traz|puxa)\s+(?:a\s+|o\s+)?(?:ficha|dossi[eê]|board|painel)\s+(?:d[aeo]|sobre)\s+(.+)$/i
@@ -2162,7 +2147,7 @@ export async function consultQuery(question, context = null) {
           'Tenta nome do lead, “leads sem resposta”, “visão geral do funil” ou “diagnóstico do CRM”.'
         ),
         intent: 'crm_miss',
-        sources: [{ name: 'CRM ZapFlow', note: 'sem match' }],
+        sources: [{ name: 'CRM ClosrFlow', note: 'sem match' }],
         question: q,
         corrected: Boolean(corrected),
       });

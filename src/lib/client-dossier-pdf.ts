@@ -85,7 +85,7 @@ export function buildClient360PrintHtml(payload: Client360Payload, themeId: A4Th
   const theme = getA4Theme(themeId);
   const c = payload.contact;
   const d = (c.dossier || {}) as Record<string, any>;
-  const sysName = payload.systemConfig?.systemName || 'ZapFlow OS';
+  const sysName = payload.systemConfig?.systemName || 'ClosrFlow';
   const opName = payload.systemConfig?.operatorName || 'Equipe Comercial';
   const nowStr = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const pipelineVal = payload.proposals
@@ -458,7 +458,7 @@ export function buildClient360PrintHtml(payload: Client360Payload, themeId: A4Th
 <body>
   <div class="print-toolbar">
     <span><strong>${escapeHtml(sysName)}</strong> · Dossiê 360° & Mapa Mental — ${escapeHtml(cleanClientText(c.name))} (Tema: ${escapeHtml(theme.name)})</span>
-    <button type="button" onclick="window.print()">Imprimir / Salvar PDF A4</button>
+    <button type="button" data-imprimir>Imprimir / Salvar PDF A4</button>
   </div>
 
   <main class="guia-themed-sheet">
@@ -572,7 +572,6 @@ export function buildClient360PrintHtml(payload: Client360Payload, themeId: A4Th
       <span>Cliente: ${escapeHtml(cleanClientText(c.name))} · Emitido em ${escapeHtml(nowStr)}</span>
     </div>
   </main>
-  <script>window.addEventListener('load', () => { setTimeout(() => window.print(), 260); });</script>
 </body>
 </html>`;
 }

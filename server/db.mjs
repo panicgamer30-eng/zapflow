@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(__dirname, '..', 'data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
-export const DB_PATH = process.env.NODE_ENV === 'test' && process.env.ZAPFLOW_TEST_MEMORY === '1' ? ':memory:' : path.join(DATA_DIR, 'crm.sqlite');
+export const DB_PATH = process.env.NODE_ENV === 'test' && process.env.CLOSRFLOW_TEST_MEMORY === '1' ? ':memory:' : path.join(DATA_DIR, 'crm.sqlite');
 export const db = new DatabaseSync(DB_PATH);
 
 db.exec(`
@@ -197,6 +197,8 @@ export function uid(prefix = 'id') {
 }
 
 export function seedDefaults() {
+  // Instalações de clientes (deploy/) começam vazias: sem contatos, produtos, pedidos e despesas de exemplo.
+  const SEM_EXEMPLOS = process.env.CLOSRFLOW_SEM_EXEMPLOS === '1';
   if (!getSetting('mcp_token')) {
     setSetting('mcp_token', 'zfw_' + crypto.randomBytes(20).toString('hex'));
   }
@@ -323,7 +325,7 @@ export function seedDefaults() {
 
   // Seed example products (clearly labeled as examples)
   const prodCount = db.prepare('SELECT COUNT(*) as c FROM products').get().c;
-  if (prodCount === 0) {
+  if (prodCount === 0 && !SEM_EXEMPLOS) {
     const now = new Date().toISOString();
     const prods = [
       ['prod_site', 'Landing Page de Alta Conversão', 'Agência / Sites', 1990, -1, 'Site sob medida, rápido e integrado ao WhatsApp.', 'Ideal para negócios que perdem clientes por não terem site profissional.'],
@@ -339,7 +341,7 @@ export function seedDefaults() {
 
   // Seed 2 example contacts so user sees Dossiê Vivo immediately on first open
   const contactCount = db.prepare('SELECT COUNT(*) as c FROM contacts').get().c;
-  if (contactCount === 0) {
+  if (contactCount === 0 && !SEM_EXEMPLOS) {
     const now = new Date().toISOString();
     const c1 = 'cnt_demo1';
     const c2 = 'cnt_demo2';
@@ -399,7 +401,7 @@ export function seedDefaults() {
 
   // Seed 1 example supplier, 1 operational order and 1 expense so user sees Caixa & Operação alive
   const supCount = db.prepare('SELECT COUNT(*) as c FROM suppliers').get().c;
-  if (supCount === 0) {
+  if (supCount === 0 && !SEM_EXEMPLOS) {
     const now = new Date().toISOString();
     db.prepare('INSERT INTO suppliers (id, name, phone, category, notes, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(
       'sup_demo1',
@@ -413,7 +415,7 @@ export function seedDefaults() {
   }
 
   const ordCount = db.prepare('SELECT COUNT(*) as c FROM orders').get().c;
-  if (ordCount === 0) {
+  if (ordCount === 0 && !SEM_EXEMPLOS) {
     const now = new Date().toISOString();
     db.prepare(
       'INSERT INTO orders (id, contact_id, customer_name, product_id, item_name, quantity, total_amount, op_stage, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
@@ -421,7 +423,7 @@ export function seedDefaults() {
   }
 
   const expCount = db.prepare('SELECT COUNT(*) as c FROM expenses').get().c;
-  if (expCount === 0) {
+  if (expCount === 0 && !SEM_EXEMPLOS) {
     const now = new Date().toISOString();
     db.prepare('INSERT INTO expenses (id, title, category, amount, created_at) VALUES (?, ?, ?, ?, ?)').run(
       'exp_demo1',

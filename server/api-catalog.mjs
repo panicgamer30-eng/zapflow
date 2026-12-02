@@ -47,7 +47,7 @@ export const PUBLIC_API_CATALOG = [
     bodyTemplate: '{"size":2,"query":{"match_all":{}}}',
     sampleInput: '',
     stable: false,
-    description: 'API oficial do CNJ — instável: costuma dar timeout ou HTTP 429 (limite de taxa). Não é bug do ZapFlow.',
+    description: 'API oficial do CNJ — instável: costuma dar timeout ou HTTP 429 (limite de taxa). Não é bug do ClosrFlow.',
   },
   {
     id: 'cat_datajud_trf1',
@@ -298,7 +298,7 @@ export const PUBLIC_API_CATALOG = [
     category: 'Governo & Licitações',
     method: 'GET',
     url: 'https://servicodados.ibge.gov.br/api/v2/censos/nomes/{{input}}',
-    sampleInput: 'matheus',
+    sampleInput: 'maria',
     description: 'Estatísticas censitárias oficiais do IBGE sobre frequência de nomes por década no Brasil.',
   },
 
@@ -396,7 +396,7 @@ export const PUBLIC_API_CATALOG = [
     category: 'Tech & Web',
     method: 'GET',
     url: 'https://api.github.com/users/{{input}}',
-    sampleInput: 'matheusmongarde',
+    sampleInput: 'octocat',
     description: 'Consulta bio, repositórios públicos e seguidores para recrutamento e prospecção tech.',
   },
   {
@@ -405,7 +405,7 @@ export const PUBLIC_API_CATALOG = [
     category: 'Automação',
     method: 'POST',
     url: 'https://httpbin.org/post',
-    bodyTemplate: '{"evento":"zapflow_teste","payload":"{{input}}"}',
+    bodyTemplate: '{"evento":"closrflow_teste","payload":"{{input}}"}',
     sampleInput: 'teste',
     stable: true,
     description: 'Demo ao vivo via httpbin.org. Ao conectar de verdade, troque a URL pelo seu webhook n8n/Make/ERP.',

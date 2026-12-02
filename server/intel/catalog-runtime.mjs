@@ -7,10 +7,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PUBLIC_API_CATALOG } from '../api-catalog.mjs';
 import { getDecryptedConnectionConfig } from '../garimpo-system.mjs';
+import { fetchPublico } from '../rede-segura.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const AUDIT_REPORT_PATH = path.resolve(__dirname, '..', '..', 'data', 'api-audit-report.json');
-const UA = 'ZapFlowOS/1.0 Consulta (+https://zapflow.local)';
+const UA = 'ClosrFlow/1.0 Consulta (+https://closrflow.local)';
 
 let _auditCache = { mtimeMs: 0, byId: new Map(), summary: null, checkedAt: null };
 
@@ -187,7 +188,7 @@ export async function hitCatalog(id, input = '', { timeoutMs = 15000 } = {}) {
       opts.body = tool.bodyTemplate.replaceAll('{{input}}', param);
       if (!headers['Content-Type']) headers['Content-Type'] = 'application/json';
     }
-    const r = await fetch(url, opts);
+    const r = await fetchPublico(url, opts);
     const ms = Date.now() - started;
     const contentType = r.headers.get('content-type') || '';
 

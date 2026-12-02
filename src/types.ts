@@ -61,6 +61,10 @@ export interface NichePlaybook {
   apis: string[];
   kpis: string[];
   enrichment: string[];
+  stagePreset?: {
+    commercial: { id: string; label: string }[];
+    operational?: { id: string; label: string }[];
+  };
   moduleDetails?: { id: string; label: string; blurb: string }[];
 }
 
@@ -103,6 +107,10 @@ export interface ChatMessage {
     caption?: string;
     visionSummary?: string;
     transcription?: string;
+    inboundAudio?: boolean;
+    transcriptionError?: string;
+    transcriptionProvider?: string;
+    seconds?: number;
     voiceProvider?: string;
     pix?: {
       brCode: string;
@@ -265,7 +273,7 @@ export interface MeetingItem {
   google_event_id?: string | null;
   google_calendar_id?: string | null;
   google_html_link?: string | null;
-  source?: 'zapflow' | 'google';
+  source?: 'closrflow' | 'google';
   confirmation_sent_at?: string | null;
   cancel_reason?: string | null;
   updated_at?: string | null;

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { db, getSetting, uid } from './db.mjs';
 import { generateProposalForContact } from './ai.mjs';
 import { queryDataJudProcess, auditLeadWebsite } from './packs.mjs';
@@ -95,7 +96,12 @@ export async function handleMcpRequest(req, res) {
   const queryToken = String(req.query.token || '');
   const provided = auth.startsWith('Bearer ') ? auth.slice(7).trim() : queryToken;
 
-  if (!token || provided !== token) {
+  const igual = (a, b) => {
+    const x = crypto.createHash('sha256').update(String(a)).digest();
+    const y = crypto.createHash('sha256').update(String(b)).digest();
+    return crypto.timingSafeEqual(x, y);
+  };
+  if (!token || !provided || !igual(provided, token)) {
     return res.status(401).json({
       jsonrpc: '2.0',
       id: req.body?.id ?? null,
@@ -112,7 +118,7 @@ export async function handleMcpRequest(req, res) {
       result: {
         protocolVersion: '2024-11-05',
         capabilities: { tools: {} },
-        serverInfo: { name: 'zapflow-os-crm', version: '1.0.0' },
+        serverInfo: { name: 'closrflow-os-crm', version: '1.0.0' },
       },
     });
   }

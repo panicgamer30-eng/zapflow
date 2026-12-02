@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel das clínicas</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f6,#0d1312);--card:light-dark(#fff,#151d1b);--ink:light-dark(#13201d,#e6efed);--soft:light-dark(#566663,#9fb2ae);--line:light-dark(#dfe6e4,#25332f);--acc:#0f5e57;--accs:light-dark(#e3f2ef,#16302c);--red:light-dark(#b42318,#ff8a80);--reds:light-dark(#fdecea,#3a1916);--amb:light-dark(#9a5b00,#ffc266);--ambs:light-dark(#fff4e0,#33260f);--ok:light-dark(#18794e,#6fdba7)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:20px max(16px,3vw) 48px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+h1{font-size:28px;line-height:1.1;margin:0;letter-spacing:-.02em}
+.sub{color:var(--soft);font-size:13px;margin-top:4px}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;padding:9px 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;border-radius:10px;padding:9px 14px;min-height:40px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:20px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{color:var(--soft);font-size:13px}
+.kpi.bad b{color:var(--red)}
+h2{font-size:17px;margin:26px 0 10px}
+.alerts{display:grid;gap:8px}
+.al{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.al.critico{background:var(--reds);border-color:transparent}
+.al.atencao{background:var(--ambs);border-color:transparent}
+.al strong{overflow-wrap:anywhere}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;align-self:center;background:var(--soft)}
+.critico .dot,.dot.critico{background:var(--red)}.atencao .dot,.dot.atencao{background:var(--amb)}.dot.ok{background:var(--ok)}
+.empty{color:var(--soft);padding:10px 0}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+code{font-size:13px;background:var(--accs);padding:1px 5px;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--soft);font-weight:600;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--accs)}
+tr:last-child td{border-bottom:0}
+.nm{font-weight:600}.dm{color:var(--soft);font-size:12.5px;overflow-wrap:anywhere}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}
+.muted{color:var(--soft)}
+dialog{border:0;padding:0;border-radius:16px;width:min(760px,calc(100vw - 24px));background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0 / .45)}
+.dh{display:flex;justify-content:space-between;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.db{padding:6px 20px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}
+.db section{padding-top:12px}
+.db h3{font-size:14px;margin:0 0 8px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.kv b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--acc);min-width:2px}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.full{grid-column:1/-1}
+.note{font-size:12.5px;color:var(--soft);margin-top:18px}
+@media(max-width:760px){
+ table,tbody,tr,td{display:block}thead{display:none}
+ tbody tr{padding:12px 14px;border-bottom:1px solid var(--line)}
+ td{border:0;padding:3px 0;display:flex;justify-content:space-between;gap:12px}
+ td::before{content:attr(data-l);color:var(--soft);font-size:12.5px}
+ td:first-child{display:block}td:first-child::before{display:none}
+ td.n{text-align:right}
+ .db{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Painel das clínicas</h1>
+      <div class="sub" id="upd">Carregando…</div>
+    </div>
+    <div class="ctl">
+      <div class="seg" role="group" aria-label="Período">
+        <button data-d="7" aria-pressed="false">7 dias</button>
+        <button data-d="30" aria-pressed="true">30 dias</button>
+        <button data-d="90" aria-pressed="false">90 dias</button>
+      </div>
+      <button class="btn" id="ref">Atualizar</button>
+    </div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <h2>Alertas</h2>
+  <div class="alerts" id="alerts"></div>
+
+  <h2>Clínicas</h2>
+  <div class="tbl">
+    <table>
+      <thead><tr>
+        <th>Clínica</th><th>Estado</th><th class="n">Mensagens rec. / env.</th><th class="n">Conversas</th>
+        <th class="n">Áudios transcritos</th><th class="n">IA (chamadas)</th><th class="n">Custo estimado</th>
+        <th>Último backup</th><th>Último acesso</th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="9" class="empty">Carregando…</td></tr></tbody>
+    </table>
+  </div>
+  <h2>Avisos no seu celular e e-mail</h2>
+  <div class="tbl" style="padding:14px 16px">
+    <div id="avisos" class="muted">Carregando…</div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px">
+      <button class="btn" id="testar">Enviar aviso de teste</button><span id="testeRes" class="muted" role="status"></span>
+    </div>
+    <div id="hist" style="margin-top:12px"></div>
+  </div>
+
+  <p class="note" id="note">O painel mostra só números agregados de cada clínica: nenhum nome, telefone ou conversa de paciente. Custo de IA vem do registro de consumo de cada clínica; custo de transcrição é estimado pelo preço de tabela do provedor.</p>
+</div>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <div class="dh"><div><h2 id="dt" style="margin:0"></h2><div class="dm" id="dd"></div></div><button class="btn" id="dclose">Fechar</button></div>
+  <div class="db" id="dbody"></div>
+</dialog>
+
+<script src="/app.js"></script>
+</body>
+</html>

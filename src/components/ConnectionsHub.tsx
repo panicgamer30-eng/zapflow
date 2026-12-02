@@ -38,7 +38,7 @@ import type { BootstrapData } from '../types';
 import { AudioWave, EnergyBar, RingGauge, SegmentBlocks } from './BentoWidgets';
 import { ThemeSettingsTab } from './ThemeSettingsTab';
 import { GoogleCalendarConnectionPanel } from './GoogleCalendarConnectionPanel';
-import { emitZapFlowSync } from '../lib/liveSync';
+import { emitClosrFlowSync } from '../lib/liveSync';
 
 export type SystemSubTab = 'provedores' | 'chaves' | 'configuracoes' | 'travas' | 'tema';
 
@@ -513,7 +513,7 @@ export function ConnectionsHub({
       setCfgDraft(out.config);
       setOpenConfigSection(null);
       await refreshBootstrap();
-      emitZapFlowSync(['system']);
+      emitClosrFlowSync(['system']);
       onToast('Configurações salvas');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao salvar.');
@@ -550,7 +550,7 @@ export function ConnectionsHub({
       setSysConfig(out.config);
       setCfgDraft(out.config);
       await refreshBootstrap();
-      emitZapFlowSync(['system']);
+      emitClosrFlowSync(['system']);
       onToast('Foto de perfil atualizada');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao enviar foto.');
@@ -569,7 +569,7 @@ export function ConnectionsHub({
       setSysConfig(out.config);
       setCfgDraft(out.config);
       await refreshBootstrap();
-      emitZapFlowSync(['system']);
+      emitClosrFlowSync(['system']);
       onToast('Foto de perfil removida');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao remover foto.');
@@ -922,12 +922,13 @@ export function ConnectionsHub({
                   <div>
                     <strong>Webhook oficial da Meta (Cloud API)</strong>
                     <p>Cadastre esta URL no Meta for Developers (WhatsApp → Configuração → Webhook) usando o mesmo Verify Token abaixo.</p>
-                    <p className="mono" style={{ marginTop: 4 }}>{`${window.location.origin}/api/whatsapp/webhook`}</p>
+                    <p className="mono" style={{ marginTop: 4, overflowWrap: 'anywhere' }}>{webhooks.meta?.[0] || `${window.location.origin}/api/whatsapp/webhook`}</p>
+                    <p style={{ marginTop: 4 }}>O endereço já leva a chave secreta (<code>?token=</code>). Sem ela, ou sem o App Secret, as mensagens são recusadas.</p>
                   </div>
                   <button
                     type="button"
                     className="btn"
-                    onClick={() => copyText(`${window.location.origin}/api/whatsapp/webhook`, 'URL do Webhook Meta')}
+                    onClick={() => copyText(webhooks.meta?.[0] || `${window.location.origin}/api/whatsapp/webhook`, 'URL do Webhook Meta')}
                   >
                     <Copy size={14} /> Copiar Webhook
                   </button>
@@ -1022,14 +1023,19 @@ export function ConnectionsHub({
                     <p className="mono">{data.mcp.token}</p>
                   </div>
                   <div className="sys-detail-actions">
-                    <button type="button" className="btn" onClick={() => copyText(data.mcp.token, 'Token MCP')}>
+                    <button type="button" className="btn" onClick={() => (data.mcp.token ? copyText(data.mcp.token, 'Token MCP') : onToast('Só o administrador da clínica vê o token MCP.'))}>
                       <Copy size={14} /> Copiar token
                     </button>
                     <button
                       type="button"
                       className="btn"
                       onClick={async () => {
-                        await fetch('/api/mcp/rotate-token', { method: 'POST' });
+                        const r = await fetch('/api/mcp/rotate-token', { method: 'POST' });
+                        if (!r.ok) {
+                          const o = await r.json().catch(() => ({}));
+                          onToast(o.error || 'Sem permissão para trocar o token.');
+                          return;
+                        }
                         await refreshBootstrap();
                         onToast('Token MCP rotacionado');
                       }}
@@ -1228,7 +1234,7 @@ export function ConnectionsHub({
               ) : (
                 <div className="sys-empty-card">
                   <strong>Nenhum agente conectado</strong>
-                  <p>Crie uma chave para Claude Code, Codex, n8n ou qualquer automação externa operar o ZapFlow.</p>
+                  <p>Crie uma chave para Claude Code, Codex, n8n ou qualquer automação externa operar o ClosrFlow.</p>
                 </div>
               )}
 

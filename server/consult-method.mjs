@@ -40,7 +40,7 @@ const MISS_LINES = [
 ];
 
 const MISS_NUDGES = [
-  'Ex: `quem é a Korely` · `domínio notholy.com` · `CNPJ 00.000.000/0001-91`.',
+  'Ex: `quem é a Natura` · `domínio natura.com.br` · `CNPJ 00.000.000/0001-91`.',
   'Nome sozinho às vezes não basta. Site ou CNPJ fecha.',
   'Pergunta torta eu engulo; pergunta vazia eu devolvo.',
 ];

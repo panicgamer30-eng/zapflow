@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="docs/assets/zapflow-icon.svg" width="112" alt="ZapFlow OS" />
+<img src="docs/assets/closrflow-icon.svg" width="112" alt="ClosrFlow" />
 
-# ZapFlow OS
+# ClosrFlow
 
 **Seu WhatsApp virou CRM. Grátis, aberto e rodando no seu PC ou VPS.**
 
 Atendimento, funil, Pix, agenda e agentes de IA no mesmo lugar, sem mensalidade.
 
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-22c55e?style=flat-square)](./LICENSE)
-[![Node 20+](https://img.shields.io/badge/node-20%2B-3b82f6?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+[![Node 22.13+](https://img.shields.io/badge/node-22.13%2B-3b82f6?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![React 19](https://img.shields.io/badge/react-19-4f46e5?style=flat-square&logo=react&logoColor=white)](https://react.dev)
 [![WhatsApp](https://img.shields.io/badge/WhatsApp-QR%20%2B%20API%20oficial-25D366?style=flat-square&logo=whatsapp&logoColor=white)](#whatsapp)
 [![Open source](https://img.shields.io/badge/open%20source-0800-d8f852?style=flat-square)](#)
@@ -17,33 +17,30 @@ Atendimento, funil, Pix, agenda e agentes de IA no mesmo lugar, sem mensalidade.
 <br />
 
 <a href="#instalação-e-execução"><img src="https://img.shields.io/badge/%E2%AC%87%20Como%20instalar-14532d?style=for-the-badge" alt="Como instalar" height="44" /></a>
-&nbsp;
-<a href="https://chat.whatsapp.com/Ls9XNiIPoM0LmLYgsHRfPV"><img src="https://img.shields.io/badge/Grupo%20no%20WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Grupo do WhatsApp" height="44" /></a>
-
-<br /><br />
-
-<img src="docs/post-x/zapflow-x.png" alt="ZapFlow OS: seu WhatsApp virou CRM" width="100%" />
 
 </div>
 
-## 🚧 Pedágio
+## Neste fork: celular + clínica capilar
 
-O ZapFlow é grátis. O pedágio não custa nada, só faz isso aqui antes de instalar:
+Ajustes feitos sobre o ClosrFlow original para uso por clínicas no celular:
 
-- [ ] [Entrar no grupo do WhatsApp](https://chat.whatsapp.com/Ls9XNiIPoM0LmLYgsHRfPV)
-- [ ] [Seguir o @achillessjunior no X](https://x.com/achillessjunior)
-- [ ] [Seguir o @mongarde_ no X](https://x.com/mongarde_)
-- [ ] [Seguir o @joaoedicao no X](https://x.com/joaoedicao)
-- [ ] [Cadastrar seu projeto no Mamãe Virei Dev](https://mamaevireidev.com.br)
-- [ ] [Dar uma estrela no Clara Finance](https://github.com/cesaroeduardo/clara-finance)
-- [ ] [Visitar o deidegraca.com.br](https://deidegraca.com.br)
-- [ ] ⭐ Dar uma estrela aqui no ZapFlow
+- **Conversas no estilo WhatsApp (até 768px):** lista → conversa em tela cheia → ficha do paciente, com botão voltar.
+- **Funil deslizante:** uma etapa por tela, atalhos para pular entre etapas e seletor **Mover para…** em cada cartão (não depende de arrastar).
+- **Instalável como aplicativo:** manifesto web, ícones e modo tela cheia (Android: "Instalar app"; iPhone: Compartilhar → "Adicionar à Tela de Início").
+- **Ajustes de toque:** botões maiores, sem zoom automático do iOS nos campos e sem rolagem lateral.
+- **Áudios do paciente transcritos:** notas de voz recebidas (QR Code e API oficial) aparecem no Inbox com player e transcrição aberta, e o texto segue para as respostas automáticas, a IA e a busca. Liga quando uma chave é salva em **Configurações → Conexões → Transcrição** (Groq, OpenAI, ElevenLabs ou Deepgram); sem provedor, o áudio é guardado e nada sai do servidor. Com a transcrição ligada, o áudio é enviado ao provedor escolhido (LGPD).
+- **Nicho "Clínica capilar · Tricoscopia":** em Agentes → Nichos, o botão **Usar este funil** renomeia as etapas para Primeiro contato → Avaliação agendada → Tricoscopia realizada → Protocolo proposto → Em tratamento → Retorno / manutenção (os leads existentes continuam nas mesmas colunas).
+
+- **Perfis de usuário:** administrador da clínica, recepção e suporte técnico, com bloqueio no servidor. Tela **Usuários** para criar, desativar e redefinir senhas, senha provisória com troca obrigatória, **Minha conta** para trocar a senha, acesso temporário do suporte aos dados de pacientes liberado pela clínica e histórico de acessos.
+- **Servidor na nuvem para várias clínicas:** a pasta [`deploy/`](deploy/README.md) sobe uma instância isolada por clínica no mesmo servidor, com HTTPS automático, conta de administrador criada na hora, backup diário e restauração.
+
+> Para acessar pelo celular fora da rede da clínica, publique o ClosrFlow num servidor com domínio e **HTTPS** (veja `deploy/`).
 
 ## Instalação rápida
 
 ```bash
-git clone https://github.com/matheusmongarde/zapflow.git
-cd zapflow
+git clone -b mobile-clinica https://github.com/panicgamer30-eng/zapflow.git closrflow
+cd closrflow
 npm install
 npm run build
 npm start
@@ -55,7 +52,7 @@ Abra <http://127.0.0.1:4180> e siga o onboarding. Detalhes em [Instalação e ex
 
 CRM universal para WhatsApp e operação comercial. Reúne atendimento, vendas, catálogo, financeiro, agenda, rastreamento e inteligência operacional em uma aplicação local, extensível por APIs, provedores de IA e ferramentas MCP.
 
-> O ZapFlow foi pensado para negócios de diferentes segmentos. Produtos, serviços, categorias, etapas e fluxos podem ser ajustados à operação de cada empresa.
+> O ClosrFlow foi pensado para negócios de diferentes segmentos. Produtos, serviços, categorias, etapas e fluxos podem ser ajustados à operação de cada empresa.
 
 ## O que o sistema reúne
 
@@ -125,15 +122,15 @@ O financeiro separa valores recebidos, faturados, em aberto e despesas pagas. O 
 
 ## Requisitos
 
-- Node.js 20 ou superior.
+- Node.js 22.13 ou superior (o banco usa o módulo `node:sqlite`, que não existe no Node 20).
 - npm.
 - Para usar integrações externas, as credenciais e contas correspondentes configuradas em **Configurações → Conexões**.
 
 ## Instalação e execução
 
 ```bash
-git clone https://github.com/matheusmongarde/zapflow.git
-cd zapflow
+git clone -b mobile-clinica https://github.com/panicgamer30-eng/zapflow.git closrflow
+cd closrflow
 npm install
 npm run build
 npm start
@@ -165,23 +162,23 @@ O endereço de desenvolvimento padrão do Vite é <http://127.0.0.1:5175>; as ch
 
 ## Primeiro acesso
 
-Na primeira vez que abre, o ZapFlow mostra o onboarding, e a criação da conta já faz parte dele:
+Na primeira vez que abre, o ClosrFlow mostra o onboarding, e a criação da conta já faz parte dele:
 
 1. **Conta admin**: nome, e-mail e senha forte. Depois disso, o cadastro público fica bloqueado.
 2. **Perfil da empresa**: o que vocês fazem, para quem, o tom de voz e as palavras proibidas. Os agentes do WhatsApp seguem essa ficha.
 3. **Conexões**: o assistente abre sozinho com WhatsApp (QR), IA (BYOK) e Pix. Dá para pular e voltar depois em **Conexões → Onboarding**.
 
-Modelos padrão por provedor: Claude `claude-sonnet-5-5`, OpenAI `gpt-5-mini`, Gemini `gemini-flash-latest`, Grok `grok-4.3`, DeepSeek `deepseek-chat`. Se uma configuração antiga tiver um modelo que o provedor já aposentou (Claude 3.x, Gemini 1.x/2.0, Grok 2/3), o ZapFlow troca sozinho pelo padrão.
+Modelos padrão por provedor: Claude `claude-sonnet-5-5`, OpenAI `gpt-5-mini`, Gemini `gemini-flash-latest`, Grok `grok-4.3`, DeepSeek `deepseek-chat`. Se uma configuração antiga tiver um modelo que o provedor já aposentou (Claude 3.x, Gemini 1.x/2.0, Grok 2/3), o ClosrFlow troca sozinho pelo padrão.
 
 ## Configuração das integrações
 
-As conexões são configuradas no próprio ZapFlow, em **Configurações → Conexões**. Chaves de IA, WhatsApp, voz e outros serviços são opcionais e dependem do recurso que se deseja usar.
+As conexões são configuradas no próprio ClosrFlow, em **Configurações → Conexões**. Chaves de IA, WhatsApp, voz e outros serviços são opcionais e dependem do recurso que se deseja usar.
 
 Para Google Calendar e Meet:
 
 1. Ative a Google Calendar API e crie um OAuth Client do tipo Web application no Google Cloud.
 2. Cadastre o Redirect URI informado pelo painel de conexão. No acesso local padrão: `http://127.0.0.1:4180/api/integrations/google-calendar/callback`.
-3. Informe o Client ID e o Client Secret no ZapFlow e autorize a conta Google.
+3. Informe o Client ID e o Client Secret no ClosrFlow e autorize a conta Google.
 4. Se o app OAuth estiver em modo **Testing** no Google Cloud, adicione seu e-mail em *Test users*. Nesse modo o Google expira o login a cada 7 dias; publique o app (**In production**) para a conexão não cair.
 
 O WhatsApp precisa ser pareado com a sessão local. As credenciais OAuth e de provedores externos não são fornecidas pelo projeto.
@@ -198,11 +195,11 @@ O WhatsApp precisa ser pareado com a sessão local. As credenciais OAuth e de pr
 Os testes de regressão existentes são scripts independentes em `scripts/` e devem ser executados com Node, por exemplo:
 
 ```bash
-NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-finance-3.0.mjs
-NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-tracking-3.0.mjs
-NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-catalog-3.0.mjs
-NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-final-polish-01.mjs
-NODE_ENV=test ZAPFLOW_TEST_MEMORY=1 node scripts/test-final-polish-03.mjs
+NODE_ENV=test CLOSRFLOW_TEST_MEMORY=1 node scripts/test-finance-3.0.mjs
+NODE_ENV=test CLOSRFLOW_TEST_MEMORY=1 node scripts/test-tracking-3.0.mjs
+NODE_ENV=test CLOSRFLOW_TEST_MEMORY=1 node scripts/test-catalog-3.0.mjs
+NODE_ENV=test CLOSRFLOW_TEST_MEMORY=1 node scripts/test-final-polish-01.mjs
+NODE_ENV=test CLOSRFLOW_TEST_MEMORY=1 node scripts/test-final-polish-03.mjs
 ```
 
 Os scripts de teste mais recentes usam uma base em memória quando executados com a configuração de teste prevista no próprio script. Não há comando `npm test` declarado no momento.
@@ -224,13 +221,13 @@ dist/                    Build de produção da interface
 
 ## Dados e segurança
 
-Ao instalar ou usar o ZapFlow você concorda com os [Termos de Uso](./TERMOS-DE-USO.md). Dentro do app eles ficam em `/termos-de-uso.html`.
+Ao instalar ou usar o ClosrFlow você concorda com os [Termos de Uso](./TERMOS-DE-USO.md). Dentro do app eles ficam em `/termos-de-uso.html`.
 
 - O banco principal é `data/crm.sqlite`; a pasta `data/` também pode conter arquivos de mídia, auditorias e a chave local de criptografia.
 - Faça backup da pasta `data/` antes de atualizar ou migrar uma instalação que já tenha informações importantes.
 - **Não publique nem inclua `data/`, bancos SQLite, arquivos de chave, tokens, credenciais ou sessões do WhatsApp em commits, pacotes ou capturas de tela.** A chave local deve permanecer junto da instalação protegida; perdê-la pode impedir a leitura de segredos previamente cifrados.
 - Configure integrações apenas com credenciais das contas autorizadas pelo responsável pela instalação.
-- O endpoint MCP usa um token gerenciado pelo ZapFlow. Trate-o como senha e não o compartilhe publicamente.
+- O endpoint MCP usa um token gerenciado pelo ClosrFlow. Trate-o como senha e não o compartilhe publicamente.
 - Este projeto não inclui credenciais de Google, provedores de IA, plataformas de anúncios ou contas de WhatsApp.
 
 ## Documentação relacionada
@@ -244,12 +241,4 @@ Ao instalar ou usar o ZapFlow você concorda com os [Termos de Uso](./TERMOS-DE-
 
 ## Projeto
 
-ZapFlow OS é desenvolvido por [Matheus Mongarde](https://github.com/matheusmongarde).
-
-### Dedicatória
-
-Este projeto é dedicado ao **Achilles** ([@achillessjunior](https://x.com/achillessjunior)), que acreditou no ZapFlow e bancou a reta final para ele sair do papel. Obrigado, irmão.
-
-### Comunidade
-
-Entre no [grupo do WhatsApp](https://chat.whatsapp.com/Ls9XNiIPoM0LmLYgsHRfPV) para trocar automações, tirar dúvidas e receber as novidades primeiro.
+O ClosrFlow é baseado no [ZapFlow OS](https://github.com/matheusmongarde/zapflow), criado por Matheus Mongarde e distribuído sob a [licença MIT](./LICENSE). Esta versão traz as adaptações para clínicas descritas no início deste README.

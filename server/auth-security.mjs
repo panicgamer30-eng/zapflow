@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import { db, getSetting, setSetting, uid } from './db.mjs';
+import { PERFIS, acessoSuporte, areaDaRota, podeAcessar } from './permissoes.mjs';
 
-const SESSION_COOKIE = 'zapflow_sid';
+const SESSION_COOKIE = 'closrflow_sid';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 // Ensure auth tables exist
@@ -41,6 +42,14 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(user_id);
 `);
 
+// Perfis de usuário: colunas novas em instalações antigas (ativo e troca de senha obrigatória).
+for (const ddl of [
+  'ALTER TABLE auth_users ADD COLUMN ativo INTEGER NOT NULL DEFAULT 1',
+  'ALTER TABLE auth_users ADD COLUMN trocar_senha INTEGER NOT NULL DEFAULT 0',
+]) {
+  try { db.exec(ddl); } catch { /* coluna já existe */ }
+}
+
 function sha256(input) {
   return crypto.createHash('sha256').update(String(input)).digest('hex');
 }
@@ -76,9 +85,9 @@ export function validatePasswordStrength(password) {
 }
 
 function getClientIp(req) {
-  const fwd = req.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.trim()) return fwd.split(',')[0].trim();
-  return req.socket?.remoteAddress || req.ip || 'unknown';
+  // req.ip respeita o 'trust proxy' (só o Caddy). Ler o X-Forwarded-For cru deixava
+  // qualquer um trocar de IP a cada tentativa e escapar do limite de login.
+  return req.ip || req.socket?.remoteAddress || 'unknown';
 }
 
 function parseCookies(req) {
@@ -117,7 +126,7 @@ function clearSessionCookie(req, res) {
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 
-function logAudit(event, req, email = null, detail = null) {
+export function logAudit(event, req, email = null, detail = null) {
   try {
     db.prepare(
       'INSERT INTO auth_audit_log (id, event, email, ip, user_agent, detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
@@ -163,10 +172,10 @@ export function getSessionUser(req) {
   const nowIso = new Date().toISOString();
   const row = db
     .prepare(
-      `SELECT s.id as session_id, s.expires_at, u.id, u.name, u.email, u.role
+      `SELECT s.id as session_id, s.expires_at, u.id, u.name, u.email, u.role, u.trocar_senha
        FROM auth_sessions s
        JOIN auth_users u ON u.id = s.user_id
-       WHERE s.token_hash = ? AND s.expires_at > ?`
+       WHERE s.token_hash = ? AND s.expires_at > ? AND u.ativo = 1`
     )
     .get(tokenHash, nowIso);
   if (!row) return null;
@@ -176,6 +185,7 @@ export function getSessionUser(req) {
     name: row.name,
     email: row.email,
     role: row.role,
+    trocarSenha: Boolean(row.trocar_senha),
     sessionId: row.session_id,
   };
 }
@@ -186,10 +196,10 @@ export function hasAnyUser() {
 }
 
 // --- In-memory Sliding Window Rate Limiters ---
-function createRateLimiter({ windowMs, max }) {
+function createRateLimiter({ windowMs, max, chave = getClientIp }) {
   const hits = new Map();
   return (req, res, next) => {
-    const ip = getClientIp(req);
+    const ip = chave(req);
     const now = Date.now();
     const arr = (hits.get(ip) || []).filter((ts) => now - ts < windowMs);
     if (arr.length >= max) {
@@ -212,6 +222,12 @@ function createRateLimiter({ windowMs, max }) {
 }
 
 const authRateLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10 });
+// Limite por conta, além do limite por IP: tentar senhas de um e-mail a partir de vários IPs também para.
+const loginPorContaLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  chave: (req) => 'conta:' + String(req.body?.email || '').trim().toLowerCase(),
+});
 const apiRateLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 400 });
 
 // --- Security Headers Middleware ---
@@ -234,11 +250,15 @@ export function securityHeadersMiddleware(req, res, next) {
       "img-src 'self' data: blob: https:",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' data: https://fonts.gstatic.com",
-      "script-src 'self' 'unsafe-inline'",
+      "script-src 'self'",
       "connect-src 'self' https: ws: wss:",
       "media-src 'self' blob: data:",
     ].join('; ')
   );
+  // Áudios e fotos enviados: nunca executam nada, mesmo abertos direto numa aba.
+  if (req.path.startsWith('/api/media/') || req.path.startsWith('/api/audio/')) {
+    res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; media-src 'self'; sandbox");
+  }
   next();
 }
 
@@ -255,9 +275,13 @@ function isAllowedOrigin(origin, req) {
         if (new URL(configuredUrl).origin === u.origin) return true;
       } catch {}
     }
-    const h = u.hostname.toLowerCase();
-    if (h === 'localhost' || h === '127.0.0.1' || h === '::1') return true;
-    if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(h)) return true;
+    // Endereços locais só valem quando o próprio sistema está sendo acessado por um endereço
+    // local (instalação no computador da clínica). Num domínio público, outra página aberta
+    // em localhost não pode ler a sessão de quem está logado.
+    const local = (h) => h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h === '::1' ||
+      /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(h);
+    const hostReq = reqHost.replace(/:\d+$/, '');
+    if (local(hostReq) && local(u.hostname.toLowerCase())) return true;
     return false;
   } catch {
     return false;
@@ -319,9 +343,15 @@ const PUBLIC_API_PATHS = new Set([
   '/api/integrations/google-calendar/callback',
 ]);
 
+// Enquanto a senha provisória não for trocada, só estas rotas funcionam.
+const ROTAS_TROCA_SENHA = new Set(['/api/auth/change-password', '/api/auth/status', '/api/auth/logout', '/api/auth/logout-all']);
+
 export function requireAuthMiddleware(req, res, next) {
-  if (!req.path.startsWith('/api/')) return next();
-  if (PUBLIC_API_PATHS.has(req.path)) return next();
+  // O Express casa rotas sem diferenciar maiúsculas; a trava precisa fazer o mesmo,
+  // senão /API/... passaria sem login.
+  const caminho = req.path.toLowerCase();
+  if (!caminho.startsWith('/api/') && caminho !== '/api') return next();
+  if (PUBLIC_API_PATHS.has(caminho)) return next();
 
   // Check API rate limit on all API requests
   return apiRateLimiter(req, res, () => {
@@ -349,6 +379,19 @@ export function requireAuthMiddleware(req, res, next) {
       }
     }
 
+    // 4) Perfil: cada perfil só acessa as áreas dele (ver permissoes.mjs)
+    if (user.trocarSenha && !ROTAS_TROCA_SENHA.has(caminho)) {
+      return res.status(403).json({ error: 'Crie uma senha própria antes de continuar.', code: 'TROCAR_SENHA' });
+    }
+
+    if (!podeAcessar(user.role, req.method, caminho)) {
+      return res.status(403).json({
+        error: 'Seu perfil de usuário não tem acesso a esta área. Fale com o administrador da clínica.',
+        code: 'FORBIDDEN_ROLE',
+        area: areaDaRota(req.method, caminho),
+      });
+    }
+
     req.authUser = user;
     req.authType = 'session';
     return next();
@@ -374,7 +417,10 @@ export function registerAuthRoutes(app) {
     res.json({
       initialized,
       authenticated: Boolean(user),
-      user: user ? { id: user.id, name: user.name, email: user.email, role: user.role } : null,
+      user: user
+        ? { id: user.id, name: user.name, email: user.email, role: user.role, perfil: PERFIS[user.role]?.nome || user.role, trocarSenha: user.trocarSenha }
+        : null,
+      acessoSuporte: user ? acessoSuporte() : null,
       security: {
         https: isHttpsRequest(req),
         sessionsCount,
@@ -444,7 +490,7 @@ export function registerAuthRoutes(app) {
     return res.json({ ok: true, user: { id, name, email, role: 'admin' } });
   });
 
-  app.post('/api/auth/login', authRateLimiter, (req, res) => {
+  app.post('/api/auth/login', authRateLimiter, loginPorContaLimiter, (req, res) => {
     if (!hasAnyUser()) {
       return res.status(400).json({ error: 'Nenhuma conta cadastrada ainda. Crie a conta inicial.' });
     }
@@ -455,12 +501,16 @@ export function registerAuthRoutes(app) {
       logAudit('login_fail', req, email, 'Credenciais inválidas');
       return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
     }
+    if (!user.ativo) {
+      logAudit('login_fail', req, email, 'Usuário desativado');
+      return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+    }
     const token = createSession(user.id, req);
     setSessionCookie(req, res, token);
     logAudit('login_ok', req, user.email, 'Login realizado');
     return res.json({
       ok: true,
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      user: { id: user.id, name: user.name, email: user.email, role: user.role, trocarSenha: Boolean(user.trocar_senha) },
     });
   });
 
@@ -475,8 +525,21 @@ export function registerAuthRoutes(app) {
     return res.json({ ok: true });
   });
 
+  // As rotas abaixo ficam antes do middleware de login: resolvem a sessão aqui mesmo.
+  const sessaoDe = (req, res, { escrita = false } = {}) => {
+    const me = req.authUser || getSessionUser(req);
+    if (!me) { res.status(401).json({ error: 'Não autenticado.' }); return null; }
+    if (escrita && req.headers.origin && !isAllowedOrigin(req.headers.origin, req)) {
+      logAudit('csrf_blocked', req, me.email, `Origem rejeitada: ${req.headers.origin}`);
+      res.status(403).json({ error: 'Origem da requisição bloqueada por proteção CSRF.' });
+      return null;
+    }
+    req.authUser = me;
+    return me;
+  };
+
   app.post('/api/auth/logout-all', (req, res) => {
-    if (!req.authUser) return res.status(401).json({ error: 'Não autenticado.' });
+    if (!sessaoDe(req, res, { escrita: true })) return;
     db.prepare('DELETE FROM auth_sessions WHERE user_id = ?').run(req.authUser.id);
     clearSessionCookie(req, res);
     logAudit('logout_all', req, req.authUser.email, 'Todas as sessões encerradas');
@@ -484,7 +547,7 @@ export function registerAuthRoutes(app) {
   });
 
   app.post('/api/auth/change-password', authRateLimiter, (req, res) => {
-    if (!req.authUser) return res.status(401).json({ error: 'Não autenticado.' });
+    if (!sessaoDe(req, res, { escrita: true })) return;
     const currentPassword = String(req.body?.currentPassword || '');
     const newPassword = String(req.body?.newPassword || '');
     const user = db.prepare('SELECT * FROM auth_users WHERE id = ?').get(req.authUser.id);
@@ -494,7 +557,10 @@ export function registerAuthRoutes(app) {
     const pwdErr = validatePasswordStrength(newPassword);
     if (pwdErr) return res.status(400).json({ error: pwdErr });
 
-    db.prepare('UPDATE auth_users SET password_hash = ?, updated_at = ? WHERE id = ?').run(
+    if (verifyPassword(newPassword, user.password_hash)) {
+      return res.status(400).json({ error: 'A nova senha precisa ser diferente da atual.' });
+    }
+    db.prepare('UPDATE auth_users SET password_hash = ?, trocar_senha = 0, updated_at = ? WHERE id = ?').run(
       hashPassword(newPassword),
       new Date().toISOString(),
       user.id
@@ -506,7 +572,9 @@ export function registerAuthRoutes(app) {
   });
 
   app.get('/api/auth/audit', (req, res) => {
-    if (!req.authUser) return res.status(401).json({ error: 'Não autenticado.' });
+    const me = sessaoDe(req, res);
+    if (!me) return;
+    if (me.role !== 'admin') return res.status(403).json({ error: 'Só o administrador da clínica vê o histórico de acessos.' });
     const items = db
       .prepare('SELECT id, event, email, ip, detail, created_at FROM auth_audit_log ORDER BY created_at DESC LIMIT 30')
       .all();

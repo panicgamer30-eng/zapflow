@@ -37,9 +37,9 @@ import {
 } from 'lucide-react';
 import type { BootstrapData, Contact, KanbanHistoryItem, OrderItem } from '../types';
 import { EnergyBar, RingGauge, SegmentBlocks } from './BentoWidgets';
-import { emitZapFlowSync } from '../lib/liveSync';
+import { emitClosrFlowSync } from '../lib/liveSync';
 
-const KANBAN_MIME = 'application/x-zapflow-kanban';
+const KANBAN_MIME = 'application/x-closrflow-kanban';
 
 const fmtMoney = (v: number) =>
   Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 });
@@ -274,7 +274,7 @@ export function KanbanModule({
         throw new Error(out.error || 'Não foi possível movimentar o registro.');
       }
       await reloadBootstrap();
-      emitZapFlowSync(['kanban', 'finance', 'customers', 'dashboard']);
+      emitClosrFlowSync(['kanban', 'finance', 'customers', 'dashboard']);
       if (historyOpen) await loadHistory();
 
       if (out.paymentNotice) {
@@ -306,7 +306,7 @@ export function KanbanModule({
         return;
       }
       await reloadBootstrap();
-      emitZapFlowSync(['kanban']);
+      emitClosrFlowSync(['kanban']);
       toast(msg);
     } catch {
       toast('Falha ao salvar etapas.');
@@ -693,7 +693,7 @@ export function KanbanModule({
                 setShowNewOrder(false);
                 setFunnelMode('operacional');
                 await reloadBootstrap();
-                emitZapFlowSync(['kanban', 'finance', 'catalog', 'dashboard']);
+                emitClosrFlowSync(['kanban', 'finance', 'catalog', 'dashboard']);
                 if (out.lowStockAlert) {
                   toast(`Estoque baixo: ${out.lowStockAlert.name} (${out.lowStockAlert.stock} un.) — título a receber lançado no Financeiro.`);
                 } else {
@@ -711,6 +711,19 @@ export function KanbanModule({
 
       {/* QUADRO COMERCIAL */}
       {funnelMode === 'comercial' ? (
+        <>
+        <nav className="kb-mobile-jump mobile-only" aria-label="Ir para etapa">
+          {commercialStages.map((st) => (
+            <button
+              key={st.id}
+              type="button"
+              className="kb-jump-chip"
+              onClick={() => document.querySelector(`[data-stage-id="${st.id}"]`)?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' })}
+            >
+              {st.label}
+            </button>
+          ))}
+        </nav>
         <div className="funil-grade">
           {commercialStages.map((st, stageIdx) => {
             const list = sortContacts(filteredContacts.filter((c) => c.stage === st.id));
@@ -852,6 +865,20 @@ export function KanbanModule({
                               ) : null}
                             </div>
 
+                            <label className="kb-move-row mobile-only">
+                              <span>Mover para</span>
+                              <select
+                                className="select kb-move-select"
+                                value={st.id}
+                                disabled={busyId === c.id}
+                                aria-label={`Mover ${displayName} para outra etapa`}
+                                onChange={(e) => { if (e.target.value !== st.id) moveCard('commercial', c.id, e.target.value); }}
+                              >
+                                {commercialStages.map((opt) => (
+                                  <option key={opt.id} value={opt.id}>{opt.label}</option>
+                                ))}
+                              </select>
+                            </label>
                             <div className="lead-foot">
                               <div className="lead-metrica">
                                 <span className="lead-valor">{fmtMoney(c.deal_value || 0)}</span>
@@ -928,8 +955,22 @@ export function KanbanModule({
             );
           })}
         </div>
+        </>
       ) : (
         /* QUADRO OPERACIONAL (PEDIDOS) */
+        <>
+        <nav className="kb-mobile-jump mobile-only" aria-label="Ir para etapa">
+          {operationalStages.map((st) => (
+            <button
+              key={st.id}
+              type="button"
+              className="kb-jump-chip"
+              onClick={() => document.querySelector(`[data-stage-id="${st.id}"]`)?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' })}
+            >
+              {st.label}
+            </button>
+          ))}
+        </nav>
         <div className="funil-op-grade">
           {operationalStages.map((st, stageIdx) => {
             const list = sortOrders(filteredOrders.filter((o) => o.op_stage === st.id));
@@ -1055,6 +1096,20 @@ export function KanbanModule({
                               </div>
                             )}
 
+                            <label className="kb-move-row mobile-only">
+                              <span>Mover para</span>
+                              <select
+                                className="select kb-move-select"
+                                value={st.id}
+                                disabled={busyId === o.id}
+                                aria-label={`Mover ${o.customer_name} para outra etapa`}
+                                onChange={(e) => { if (e.target.value !== st.id) moveCard('operational', o.id, e.target.value); }}
+                              >
+                                {operationalStages.map((opt) => (
+                                  <option key={opt.id} value={opt.id}>{opt.label}</option>
+                                ))}
+                              </select>
+                            </label>
                             <div className="lead-foot">
                               <span className="lead-valor">{fmtMoney(o.total_amount || 0)}</span>
                               <div className="lead-acoes">
@@ -1110,6 +1165,7 @@ export function KanbanModule({
             );
           })}
         </div>
+        </>
       )}
 
       {/* Drawer de Histórico de Movimentações do Kanban */}

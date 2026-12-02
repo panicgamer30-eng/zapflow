@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import makeWASocket, { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion } from '@whiskeysockets/baileys';
+import makeWASocket, { DisconnectReason, useMultiFileAuthState, fetchLatestBaileysVersion, downloadMediaMessage } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import QRCode from 'qrcode';
 import { handleInboundMessage } from './inbound.mjs';
@@ -9,6 +9,7 @@ import { handleInboundMessage } from './inbound.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const AUTH_DIR = path.resolve(__dirname, '..', 'data', 'baileys-auth');
 
+const silentLogger = pino({ level: 'silent' });
 let sock = null;
 let status = 'disconnected'; // 'disconnected' | 'connecting' | 'qr' | 'connected'
 let qrDataUrl = null;
@@ -50,8 +51,8 @@ export async function connectWhatsApp() {
       version,
       auth: state,
       printQRInTerminal: false,
-      logger: pino({ level: 'silent' }),
-      browser: ['ZapFlow OS', 'Chrome', '1.0.0'],
+      logger: silentLogger,
+      browser: ['ClosrFlow', 'Chrome', '1.0.0'],
       syncFullHistory: false,
     });
 
@@ -108,7 +109,19 @@ export async function connectWhatsApp() {
           m.message.extendedTextMessage?.text ||
           m.message.imageMessage?.caption ||
           '';
-        if (!body.trim()) continue;
+
+        // Áudio / nota de voz: baixa o arquivo para transcrever e tocar no Inbox.
+        let audio = null;
+        const audioMsg = m.message.audioMessage;
+        if (audioMsg) {
+          try {
+            const buffer = await downloadMediaMessage(m, 'buffer', {}, { logger: silentLogger, reuploadRequest: sock.updateMediaMessage });
+            audio = { buffer, mimetype: audioMsg.mimetype || 'audio/ogg; codecs=opus', seconds: Number(audioMsg.seconds) || 0 };
+          } catch (err) {
+            console.error('[baileys] não consegui baixar o áudio:', err?.message || err);
+          }
+        }
+        if (!body.trim() && !audio) continue;
 
         // Contas novas chegam como @lid: o número real vem em senderPn.
         const pnJid = remoteJid.endsWith('@lid') ? m.key.senderPn || remoteJid : remoteJid;
@@ -118,6 +131,7 @@ export async function connectWhatsApp() {
             phone,
             name: m.pushName,
             text: body,
+            audio,
             waId: m.key.id,
             send: async (text) => {
               if (sock && status === 'connected') await sock.sendMessage(remoteJid, { text });

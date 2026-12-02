@@ -400,7 +400,7 @@ export const EXTRA_API_CATALOG = [
     category: 'Rastreamento & Origem',
     method: 'GET',
     url: 'https://api.agify.io/?name={{input}}&country_id=BR',
-    sampleInput: 'matheus',
+    sampleInput: 'maria',
     description: 'Estimativa demográfica pelo primeiro nome (segmentação leve de copy).',
   },
   {
@@ -483,7 +483,7 @@ export const EXTRA_API_CATALOG = [
     category: 'Agenda & Operação',
     method: 'GET',
     url: 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={{input}}',
-    sampleInput: 'https://zapflow.local',
+    sampleInput: 'https://closrflow.local',
     expectBinary: true,
     description: 'QR em imagem PNG para Pix, link de reunião ou landing do cliente.',
   },
@@ -657,7 +657,7 @@ export const EXTRA_API_CATALOG = [
     method: 'GET',
     url: 'https://httpbin.org/ip',
     sampleInput: '',
-    description: 'IP de saída do ZapFlow — debug de webhook/whitelist.',
+    description: 'IP de saída do ClosrFlow — debug de webhook/whitelist.',
   },
   {
     id: 'cat_cloudflare_trace',

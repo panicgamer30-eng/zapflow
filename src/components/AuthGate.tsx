@@ -12,7 +12,7 @@ import {
   Sparkles,
   CreditCard,
 } from 'lucide-react';
-import { ZapFlowLogo } from './ZapFlowLogo';
+import { ClosrFlowLogo } from './ClosrFlowLogo';
 
 export interface AuthUser {
   id: string;
@@ -142,13 +142,13 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
       { id: 'pix', label: 'Checkout / Pix', sub: 'Recebimento direto', icon: <CreditCard size={15} />, state: '' },
     ];
     return (
-      <div className="onb-overlay is-setup" role="main" aria-label="Instalação do ZapFlow">
+      <div className="onb-overlay is-setup" role="main" aria-label="Instalação do ClosrFlow">
         <div className="onb-shell">
           <aside className="onb-rail">
             <div className="onb-rail-top">
               <span className="onb-brand">
-                <ZapFlowLogo size={28} />
-                <strong>ZapFlow OS</strong>
+                <ClosrFlowLogo size={28} />
+                <strong>ClosrFlow</strong>
               </span>
               <p className="onb-rail-desc">Primeiro a conta e o perfil da empresa. Depois WhatsApp, IA e Pix, cada um pode ser pulado e ajustado em Conexões.</p>
             </div>
@@ -176,7 +176,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
                   <strong>Modo visualização.</strong>{' '}
                   {previewDone
                     ? 'Tudo certo: numa instalação nova, aqui a conta seria criada e o onboarding seguiria para o WhatsApp. Nada foi salvo.'
-                    : 'É assim que a instalação aparece para quem abre o ZapFlow pela primeira vez. Nada do que você digitar aqui é salvo.'}{' '}
+                    : 'É assim que a instalação aparece para quem abre o ClosrFlow pela primeira vez. Nada do que você digitar aqui é salvo.'}{' '}
                   <a href="/">Voltar ao painel</a>
                 </div>
               )}
@@ -196,7 +196,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
               <span>Seu nome</span>
               <input
                 className="input"
-                placeholder="Ex.: Matheus Mongarde"
+                placeholder="Ex.: Ana Souza"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -387,10 +387,10 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
       <div className={`auth-card ${!initialized && step === 2 ? 'is-wide' : ''}`}>
         <div className="auth-brand">
           <div className="auth-logo-box">
-            <ZapFlowLogo size={34} />
+            <ClosrFlowLogo size={34} />
           </div>
           <div>
-            <strong>ZapFlow OS</strong>
+            <strong>ClosrFlow</strong>
             <span>{initialized ? 'Acesso protegido' : 'Instalação inicial segura'}</span>
           </div>
           <span className="auth-sec-pill" title="Sessão HttpOnly, hash scrypt, proteção CSRF e anti-força-bruta">
@@ -402,7 +402,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
           <form className="auth-form" onSubmit={handleLogin}>
             <div className="auth-head">
               <h1>Entrar na operação</h1>
-              <p>Use seu e-mail e senha de administrador para acessar o CRM.</p>
+              <p>Use seu e-mail e senha para acessar o CRM.</p>
             </div>
 
             {error && <div className="auth-error" role="alert">{error}</div>}
@@ -445,7 +445,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({ initialized, onAuthenticated
             </label>
 
             <button type="submit" className="btn btn-acao auth-submit" disabled={busy}>
-              <Lock size={14} /> {busy ? 'Verificando…' : 'Entrar no ZapFlow'}
+              <Lock size={14} /> {busy ? 'Verificando…' : 'Entrar no ClosrFlow'}
             </button>
           </form>
         ) : null}

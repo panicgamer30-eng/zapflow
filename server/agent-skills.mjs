@@ -1,4 +1,4 @@
-// Curated skill instructions imported from Central and grounded in ZapFlow features.
+// Curated skill instructions imported from Central and grounded in ClosrFlow features.
 export const AGENT_SKILL_INSTRUCTIONS = {
   '03-negociacao-whatsapp': 'Conduza com empatia e perguntas curtas. Entenda a necessidade antes de recomendar ou falar de preço. No WhatsApp, escreva em blocos breves, uma pergunta por vez. Não invente condições comerciais nem force reunião.',
   '04-quebra-de-objecoes': 'Classifique a mensagem como dúvida, receio ou recusa. Valide a preocupação, faça no máximo uma pergunta clara e não dê desconto automaticamente. Em recusa ou opt-out, encerre com respeito e não insista.',

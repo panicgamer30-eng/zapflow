@@ -2,7 +2,7 @@ import { buildA4ThemeCss, getA4Theme, type A4ThemeId } from './a4-layout-themes'
 
 /**
  * Dimensões oficiais A4 (ISO 216) e motor de folha A4 portados de secretaria-saude/src/lib/guia
- * adaptados para Propostas Comerciais no ZapFlow OS.
+ * adaptados para Propostas Comerciais no ClosrFlow.
  */
 export const A4_LARGURA_MM = 210;
 export const A4_ALTURA_MM = 297;
@@ -78,11 +78,41 @@ export function escapeHtml(str: string): string {
     .replace(/"/g, '&quot;');
 }
 
+const TAGS_PROIBIDAS = 'script,iframe,frame,frameset,object,embed,applet,link,meta,base,form,input,button,textarea,select,noscript,template,svg,math';
+const ATRIBUTOS_URL = ['href', 'src', 'xlink:href', 'action', 'formaction', 'background', 'poster', 'srcset'];
+
+/**
+ * Remove de um HTML tudo o que executa código: scripts, eventos (onclick, onerror…),
+ * links javascript: e afins. Modelos, propostas e textos vindos da IA passam por aqui
+ * antes de aparecer na tela ou na impressão, porque podem ter sido escritos por outra
+ * pessoa (outro perfil, um arquivo importado ou a mensagem de um paciente).
+ */
+export function sanitizarHtml(html: string): string {
+  const bruto = String(html || '');
+  if (!bruto || typeof DOMParser === 'undefined') return bruto ? escapeHtml(bruto) : '';
+  const doc = new DOMParser().parseFromString(`<body>${bruto}</body>`, 'text/html');
+  doc.body.querySelectorAll(TAGS_PROIBIDAS).forEach((el) => el.remove());
+  doc.body.querySelectorAll('*').forEach((el) => {
+    for (const attr of Array.from(el.attributes)) {
+      const nome = attr.name.toLowerCase();
+      const valor = attr.value.replace(/[\u0000-\u0020]/g, '').toLowerCase();
+      if (nome.startsWith('on') || nome === 'srcdoc' || nome === 'formaction') {
+        el.removeAttribute(attr.name);
+      } else if (ATRIBUTOS_URL.includes(nome) && /^(javascript|vbscript|data):/.test(valor) && !/^data:image\/(png|jpe?g|gif|webp);/.test(valor)) {
+        el.removeAttribute(attr.name);
+      } else if (nome === 'style' && /expression\(|javascript:|url\(\s*['"]?\s*(javascript|data:text)/.test(valor)) {
+        el.removeAttribute(attr.name);
+      }
+    }
+  });
+  return doc.body.innerHTML;
+}
+
 export function textToProposalBodyHtml(text: string): string {
   const trimmed = String(text || '').trim();
   if (!trimmed) return '<p>Descreva o escopo, entregáveis, investimento e próximos passos.</p>';
   if (trimmed.startsWith('<') && (trimmed.includes('</p>') || trimmed.includes('</div>') || trimmed.includes('</table>'))) {
-    return trimmed;
+    return sanitizarHtml(trimmed);
   }
   return trimmed
     .split(/\n\s*\n/)
@@ -97,7 +127,7 @@ export function textToProposalBodyHtml(text: string): string {
     .join('');
 }
 
-export function defaultHeaderHtml(systemName = 'ZapFlow OS'): string {
+export function defaultHeaderHtml(systemName = 'ClosrFlow'): string {
   return `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:8px;">
     <div>
       <div style="font-size:13pt;font-weight:700;letter-spacing:-0.02em;color:#0f172a;">${escapeHtml(systemName)}</div>
@@ -110,7 +140,7 @@ export function defaultHeaderHtml(systemName = 'ZapFlow OS'): string {
   </div>`;
 }
 
-export function defaultFooterHtml(systemName = 'ZapFlow OS'): string {
+export function defaultFooterHtml(systemName = 'ClosrFlow'): string {
   return `<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #cbd5e1;padding-top:6px;font-size:8pt;color:#64748b;">
     <span>${escapeHtml(systemName)} · Proposta Comercial</span>
     <span>Cliente: {{cliente.nome}} · Investimento: {{proposta.valor}}</span>
@@ -204,7 +234,6 @@ export function buildProposalPrintHtml(
     <div class="guia-corpo">${sections.corpo}</div>
     <div class="guia-rodape">${sections.rodape}</div>
   </div>
-  <script>window.addEventListener('load', () => { setTimeout(() => window.print(), 220); });</script>
 </body>
 </html>`;
 }
@@ -212,8 +241,15 @@ export function buildProposalPrintHtml(
 export function openHtmlPrintWindow(html: string): boolean {
   const win = window.open('', '_blank', 'width=960,height=1080');
   if (!win) return false;
+  // A janela herda a política de segurança da página (sem scripts embutidos), então a
+  // impressão é disparada daqui, e não por um <script> dentro do HTML.
+  const semScripts = String(html).replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
   win.document.open();
-  win.document.write(html);
+  win.document.write(semScripts);
   win.document.close();
+  win.document.querySelectorAll('[data-imprimir]').forEach((b) => b.addEventListener('click', () => win.print()));
+  const imprimir = () => setTimeout(() => { try { win.focus(); win.print(); } catch {} }, 260);
+  if (win.document.readyState === 'complete') imprimir();
+  else win.addEventListener('load', imprimir);
   return true;
 }

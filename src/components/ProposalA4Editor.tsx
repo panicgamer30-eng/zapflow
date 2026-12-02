@@ -36,6 +36,7 @@ import {
   defaultHeaderHtml,
   fillProposalVariables,
   openHtmlPrintWindow,
+  sanitizarHtml,
   PROPOSAL_VARIABLES,
   signatureBlockHtml,
   textToProposalBodyHtml,
@@ -65,7 +66,7 @@ const DOC_KIND_LABEL: Record<string, string> = {
   aviso: 'AVISO / COMUNICADO',
 };
 
-export function ProposalA4Editor({ proposal, contact, systemName = 'ZapFlow OS', pixKey = '', templateMode = false, onSaveTemplate }: Props) {
+export function ProposalA4Editor({ proposal, contact, systemName = 'ClosrFlow', pixKey = '', templateMode = false, onSaveTemplate }: Props) {
   const [margins, setMargins] = useState<ProposalMarginsCm>(() => ({ ...DEFAULT_PROPOSAL_MARGINS }));
   const [themeId, setThemeId] = useState<A4ThemeId>('executivo');
   const [scale, setScale] = useState(0.9);
@@ -86,7 +87,7 @@ export function ProposalA4Editor({ proposal, contact, systemName = 'ZapFlow OS',
   const bodyRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
 
-  const storageKey = `zapflow-a4-${proposal.id}`;
+  const storageKey = `closrflow-a4-${proposal.id}`;
 
   const varValues = useMemo<Record<string, string>>(() => {
     const created = new Date(proposal.created_at);
@@ -236,7 +237,7 @@ export function ProposalA4Editor({ proposal, contact, systemName = 'ZapFlow OS',
       corpo: fillProposalVariables(bodyHtml, varValues),
       rodape: fillProposalVariables(footerHtml, varValues),
     };
-    const html = buildProposalPrintHtml(filled, margins, `${proposal.title} — ${varValues['{{cliente.nome}}']}`, themeId);
+    const html = buildProposalPrintHtml({ cabecalho: sanitizarHtml(filled.cabecalho), corpo: sanitizarHtml(filled.corpo), rodape: sanitizarHtml(filled.rodape) }, margins, `${proposal.title} — ${varValues['{{cliente.nome}}']}`, themeId);
     openHtmlPrintWindow(html);
   };
 
@@ -445,7 +446,7 @@ export function ProposalA4Editor({ proposal, contact, systemName = 'ZapFlow OS',
                   suppressContentEditableWarning
                   onFocus={() => setActiveZone('cabecalho')}
                   onBlur={syncFromRefs}
-                  dangerouslySetInnerHTML={{ __html: renderedHeader }}
+                  dangerouslySetInnerHTML={{ __html: sanitizarHtml(renderedHeader) }}
                 />
 
                 <div
@@ -456,7 +457,7 @@ export function ProposalA4Editor({ proposal, contact, systemName = 'ZapFlow OS',
                   suppressContentEditableWarning
                   onFocus={() => setActiveZone('corpo')}
                   onBlur={syncFromRefs}
-                  dangerouslySetInnerHTML={{ __html: renderedBody }}
+                  dangerouslySetInnerHTML={{ __html: sanitizarHtml(renderedBody) }}
                 />
 
                 <div
@@ -467,7 +468,7 @@ export function ProposalA4Editor({ proposal, contact, systemName = 'ZapFlow OS',
                   suppressContentEditableWarning
                   onFocus={() => setActiveZone('rodape')}
                   onBlur={syncFromRefs}
-                  dangerouslySetInnerHTML={{ __html: renderedFooter }}
+                  dangerouslySetInnerHTML={{ __html: sanitizarHtml(renderedFooter) }}
                 />
               </div>
             </div>

@@ -11,6 +11,9 @@ import {
   requireAuthMiddleware,
   registerAuthRoutes,
 } from './auth-security.mjs';
+import { registerSupportRoutes } from './suporte.mjs';
+import { filtrarBootstrap } from './permissoes.mjs';
+import { registerUserRoutes } from './usuarios.mjs';
 import {
   callBYOK,
   getConsultAiStatus,
@@ -46,6 +49,7 @@ import { listKanbanHistory, moveKanbanCard, recordKanbanHistory, updateBoardStag
 import { fetchGitHubSkill } from './agent-skills.mjs';
 import { createAgentUpdateHandler } from './agent-update.mjs';
 import { getGoogleCalendarStatus, listMeetingsDetailed, registerGoogleCalendarRoutes } from './google-calendar.mjs';
+import { fetchPublico } from './rede-segura.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '..', 'dist');
@@ -54,15 +58,22 @@ const PORT = Number(process.env.PORT || 4180);
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+app.set('case sensitive routing', true);
 app.use(securityHeadersMiddleware);
 app.use(strictCorsMiddleware);
 const captureTrackingBody = (req, _res, buffer) => {
-  if (req.path === '/t/collect') req.trackingRawBody = buffer;
-  if (req.path === '/api/whatsapp/webhook') req.rawBody = buffer; // assinatura da Meta é sobre os bytes crus
+  const caminho = String(req.originalUrl || req.url || '').split('?')[0];
+  if (caminho === '/t/collect') req.trackingRawBody = buffer;
+  if (caminho.toLowerCase() === '/api/whatsapp/webhook') req.rawBody = buffer; // assinatura da Meta é sobre os bytes crus
 };
+// Coletor público de rastreamento: corpo pequeno (as rotas internas aceitam até 10 MB).
+app.use('/t/', express.json({ limit: '16kb', verify: captureTrackingBody }));
 app.use(express.json({ limit: '10mb', verify: captureTrackingBody }));
 registerAuthRoutes(app);
+// Relatório do painel do revendedor: autenticado por token próprio, antes do login de sessão.
+registerSupportRoutes(app, { getWhatsAppStatus });
 app.use(requireAuthMiddleware);
+registerUserRoutes(app);
 
 const MEDIA_DIR = path.resolve(__dirname, '..', 'data', 'media');
 fs.mkdirSync(MEDIA_DIR, { recursive: true });
@@ -91,7 +102,7 @@ registerTrackingRoutes(app, {
   getConnectedNumber: () => String(getWhatsAppStatus()?.connectedUser?.id || '').split(/[:@]/)[0],
 });
 
-// --- Conexões, API e chaves, Conta/Sistema, Travas e Onboarding (Garimpo -> ZapFlow) ---
+// --- Conexões, API e chaves, Conta/Sistema, Travas e Onboarding (Garimpo -> ClosrFlow) ---
 registerSystemRoutes(app, {
   getWhatsAppStatus,
   getVoiceConfig,
@@ -124,7 +135,10 @@ app.get('/api/metrics/unified', async (req, res) => {
     publicApisCount: PUBLIC_API_CATALOG.length,
     googleCalendarStatus: getGoogleCalendarStatus(origin),
   });
-  res.json({ ok: true, ...unified });
+  // Mesmo corte do bootstrap: quem não tem a área financeira não recebe os números financeiros.
+  const perfil = req.authUser?.role || 'admin';
+  const visivel = perfil === 'admin' ? unified : filtrarBootstrap({ unifiedMetrics: unified }, perfil).unifiedMetrics;
+  res.json({ ok: true, ...visivel });
 });
 
 // --- Kanban Transacional (Comercial & Operacional) ---
@@ -262,7 +276,7 @@ app.get('/api/bootstrap', async (req, res) => {
     headers: JSON.parse(t.headers_json || '{}'),
   }));
   const aiCfg = getSetting('ai_config', {});
-  const pixCfg = getSetting('pix_config', { key: '', merchantName: 'ZAPFLOW', city: 'SAO PAULO' });
+  const pixCfg = getSetting('pix_config', { key: '', merchantName: 'CLOSRFLOW', city: 'SAO PAULO' });
   const voiceStatus = await getVoiceStudioStatus();
   const whatsappStatus = getWhatsAppStatus();
   const googleCalendar = getGoogleCalendarStatus(origin);
@@ -274,7 +288,8 @@ app.get('/api/bootstrap', async (req, res) => {
     googleCalendarStatus: googleCalendar,
   });
 
-  res.json({
+  const perfil = req.authType === 'bearer' ? 'admin' : req.authUser?.role;
+  res.json(filtrarBootstrap({
     contacts,
     agents,
     importedAgentSkills,
@@ -309,7 +324,7 @@ app.get('/api/bootstrap', async (req, res) => {
     systemConfig: readSystemConfig(),
     workspace: getSetting('workspace_profile', {}),
     mcp: { endpoint: `http://127.0.0.1:${PORT}/mcp`, token: getSetting('mcp_token', ''), toolsCount: MCP_TOOLS.length },
-  });
+  }, perfil));
 });
 
 // --- Voice & Audio (Built-in Neural PT-BR + ElevenLabs / OpenAI / Optional VoiceStudio) ---
@@ -336,7 +351,7 @@ app.post('/api/settings/voice', (req, res) => {
 app.post('/api/settings/pix', (req, res) => {
   const next = {
     key: String(req.body?.key || '').trim(),
-    merchantName: String(req.body?.merchantName || 'ZAPFLOW').trim(),
+    merchantName: String(req.body?.merchantName || 'CLOSRFLOW').trim(),
     city: String(req.body?.city || 'SAO PAULO').trim(),
   };
   setSetting('pix_config', next);
@@ -349,8 +364,8 @@ app.post('/api/whatsapp/connect', async (_req, res) => res.json(await connectWha
 app.post('/api/whatsapp/disconnect', async (req, res) => res.json(await disconnectWhatsApp(Boolean(req.body?.wipe))));
 
 registerWhatsAppWebhookRoutes(app, {
-  onIncomingMessage: ({ phone, name, text }) =>
-    handleInboundMessage({ phone, name, text, send: (reply) => sendWhatsAppText(phone, reply) }),
+  onIncomingMessage: ({ phone, name, text, audio, waId }) =>
+    handleInboundMessage({ phone, name, text, audio, waId, send: (reply) => sendWhatsAppText(phone, reply) }),
 });
 
 // --- Resposta automática por regras ---
@@ -382,7 +397,7 @@ app.post('/api/settings/ai', (req, res) => {
 
 app.post('/api/settings/ai/test', async (_req, res) => {
   const r = await callBYOK({
-    system: 'Responda apenas: OK ZapFlow conectado!',
+    system: 'Responda apenas: OK ClosrFlow conectado!',
     messages: [{ role: 'user', content: 'Teste de conexão' }],
     maxTokens: 30,
     telemetry: { module: 'settings', feature: 'connection_test' },
@@ -837,7 +852,7 @@ app.post('/api/custom-tools/:id/test', async (req, res) => {
   const headers = tool.headers_json
     ? JSON.parse(tool.headers_json || '{}')
     : { ...(tool.headers || {}) };
-  if (!headers['User-Agent']) headers['User-Agent'] = 'ZapFlowOS/1.0 (+https://zapflow.local)';
+  if (!headers['User-Agent']) headers['User-Agent'] = 'ClosrFlow/1.0 (+https://closrflow.local)';
   const bodyTemplate = tool.body_template || tool.bodyTemplate || '';
   const started = Date.now();
   try {
@@ -846,7 +861,7 @@ app.post('/api/custom-tools/:id/test', async (req, res) => {
       opts.body = bodyTemplate.replaceAll('{{input}}', param);
       if (!headers['Content-Type']) headers['Content-Type'] = 'application/json';
     }
-    const r = await fetch(finalUrl, opts);
+    const r = await fetchPublico(finalUrl, opts);
     const ms = Date.now() - started;
     const contentType = r.headers.get('content-type') || '';
     if (tool.expectBinary) {
@@ -990,7 +1005,7 @@ app.post('/api/contacts/:id/send-audio', async (req, res) => {
 app.post('/api/contacts/:id/pix', async (req, res) => {
   const contact = db.prepare('SELECT * FROM contacts WHERE id = ?').get(req.params.id);
   if (!contact) return res.status(404).json({ error: 'Contato não encontrado' });
-  const pixCfg = getSetting('pix_config', { key: '', merchantName: 'ZAPFLOW', city: 'SAO PAULO' });
+  const pixCfg = getSetting('pix_config', { key: '', merchantName: 'CLOSRFLOW', city: 'SAO PAULO' });
   const key = String(req.body?.key || pixCfg.key || '').trim();
   const amount = Number(req.body?.amount ?? contact.deal_value ?? 0);
   const description = String(req.body?.description || `Cobrança ${contact.name}`).trim();
@@ -1574,9 +1589,9 @@ app.post('/api/packs/nutri', (req, res) => res.json(runNutriAssessment(req.body 
 
 // --- Static frontend ---
 // Unknown API routes must never fall through to the SPA's HTML document.
-app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota de API não encontrada. Reinicie o servidor do ZapFlow e atualize a página.' }));
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Rota de API não encontrada. Reinicie o servidor do ClosrFlow e atualize a página.' }));
 app.use('/api', (error, _req, res, _next) => {
-  console.error('[ZapFlow API]', error.message);
+  console.error('[ClosrFlow API]', error.message);
   res.status(error.status || 500).json({ error: error.status === 400 ? 'Dados inválidos na solicitação.' : 'Não foi possível salvar. Consulte o terminal do servidor.' });
 });
 if (fs.existsSync(DIST_DIR)) {
@@ -1588,8 +1603,8 @@ if (fs.existsSync(DIST_DIR)) {
 
 const HOST = process.env.HOST || '0.0.0.0';
 app.listen(PORT, HOST, () => {
-  console.log(`[ZapFlow OS] rodando em http://127.0.0.1:${PORT} (bind ${HOST})`);
-  console.log(`[ZapFlow OS] MCP server em http://127.0.0.1:${PORT}/mcp`);
+  console.log(`[ClosrFlow] rodando em http://127.0.0.1:${PORT} (bind ${HOST})`);
+  console.log(`[ClosrFlow] MCP server em http://127.0.0.1:${PORT}/mcp`);
 });
 
 // Aponte o proxy HTTPS público somente para esta porta opcional.

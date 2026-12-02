@@ -7,7 +7,7 @@ export type SavedThemePreset = {
   fontPairId?: string | null;
 };
 
-const STORAGE_KEY = 'zapflow-custom-theme-v1';
+const STORAGE_KEY = 'closrflow-custom-theme-v1';
 const loadedFonts = new Set<string>();
 
 export function loadGoogleFonts(names: string[]) {
@@ -143,7 +143,7 @@ export function restoreSavedThemeOnBoot() {
   }
 }
 
-export function resetZapFlowTheme() {
+export function resetClosrFlowTheme() {
   localStorage.removeItem(STORAGE_KEY);
   applyPaletteVars(null);
   applyFontPairVars(null);

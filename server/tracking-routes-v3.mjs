@@ -1,5 +1,5 @@
 /**
- * ZapFlow Rastreamento 3.0 — Rotas HTTP (Admin + Superfície Pública Isolada /t/*)
+ * ClosrFlow Rastreamento 3.0 — Rotas HTTP (Admin + Superfície Pública Isolada /t/*)
  */
 import crypto from 'node:crypto';
 import { db, uid } from './db.mjs';
@@ -67,7 +67,18 @@ export function registerTrackingV3Routes(app, { getTrackingConfig } = {}) {
     if (!allowPublicCollect(ip)) {
       return res.status(429).json({ ok: false, error: 'Rate limit excedido.' });
     }
-    const b = req.body || {};
+    // Rota pública: corta textos longos para ninguém encher o banco com um único envio.
+    const cortar = (v, nivel = 0) => {
+      if (typeof v === 'string') return v.slice(0, 1000);
+      if (Array.isArray(v)) return nivel > 3 ? [] : v.slice(0, 50).map((x) => cortar(x, nivel + 1));
+      if (v && typeof v === 'object') {
+        if (nivel > 3) return {};
+        return Object.fromEntries(Object.entries(v).slice(0, 60).map(([k, x]) => [String(k).slice(0, 80), cortar(x, nivel + 1)]));
+      }
+      return v;
+    };
+    const b = cortar(req.body || {});
+    if (b.identify && typeof b.identify === 'object' && typeof b.identify.name === 'string') b.identify.name = b.identify.name.slice(0, 120);
     const siteKey = String(b.site_key || '').trim();
     const site = siteKey ? db.prepare('SELECT * FROM tracking_sites WHERE public_key = ? AND active = 1').get(siteKey) : null;
     const sandbox = b.is_test === true && req.get('origin') === `${req.protocol}://${req.get('host')}`;
@@ -76,9 +87,9 @@ export function registerTrackingV3Routes(app, { getTrackingConfig } = {}) {
     }
 
     let signed = false;
-    const signature = req.get('x-zapflow-signature');
+    const signature = req.get('x-closrflow-signature');
     if (signature) {
-      const timestamp = req.get('x-zapflow-timestamp') || '';
+      const timestamp = req.get('x-closrflow-timestamp') || '';
       const secret = process.env.TRACKING_EVENT_SECRET;
       if (!secret || !/^\d{10}$/.test(timestamp) || Math.abs(Date.now()/1000 - Number(timestamp)) > 300 || !/^[0-9a-f]{64}$/i.test(signature) || !b.event_id)
         return res.status(403).json({ok:false,error:'Assinatura ou validade do evento inválida.'});

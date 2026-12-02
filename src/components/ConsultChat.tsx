@@ -23,7 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { LeadOpsMap, type OpsAction, type OpsEntities, type OpsMatch } from './LeadOpsMap';
-import { ZapFlowLogo } from './ZapFlowLogo';
+import { ClosrFlowLogo } from './ClosrFlowLogo';
 import { ConsultMindMap } from './ConsultMindMap';
 
 type Source = { name?: string; toolId?: string; ms?: number; note?: string };
@@ -209,7 +209,7 @@ type UserProfileProp = {
   avatar?: string;
 };
 
-const LEARN_KEY = 'zapflow_consult_learn_v1';
+const LEARN_KEY = 'closrflow_consult_learn_v1';
 
 type LearnStore = {
   prompts: Record<string, number>;
@@ -270,9 +270,14 @@ function isFreshBoardIntent(intent?: string, entities?: OpsEntities) {
   return /dossier_|cnpj|dominio|datajud|process|who_is/.test(i);
 }
 
+// A resposta pode trazer nomes e mensagens de pacientes e textos de sites externos:
+// escapa todo HTML antes de aplicar o negrito, o código e o itálico.
+const escaparHtml = (t: string) =>
+  t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
 function renderAnswer(text: string) {
   return text.split('\n').map((line, i) => {
-    const html = line
+    const html = escaparHtml(line)
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/_(.+?)_/g, '<em>$1</em>');
@@ -1580,10 +1585,10 @@ export function ConsultChat({
         <div className="zf-scroll" ref={scrollerRef}>
           {empty ? (
             <div className="zf-hero">
-              <ZapFlowLogo size={88} hero title="ZapFlow Consulta" />
+              <ClosrFlowLogo size={88} hero title="ClosrFlow Consulta" />
               <p className="zf-hello">{greetingLine()}</p>
               <h2>
-                Como o ZapFlow pode <em>consultar</em> agora?
+                Como o ClosrFlow pode <em>consultar</em> agora?
               </h2>
               <p className="zf-hero-sub">
                 Pergunta aberta — a Consulta interpreta, cruza CRM, financeiro, catálogo e APIs públicas e responde com evidência.

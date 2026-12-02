@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { getSetting } from './db.mjs';
-import { getDecryptedConnectionConfig } from './garimpo-system.mjs';
+import { getDecryptedConnectionConfig, getWebhookToken } from './garimpo-system.mjs';
 import { sendWhatsAppText as sendBaileysText, getWhatsAppStatus } from './baileys.mjs';
 
 function cleanDigits(phone) {
@@ -173,6 +173,20 @@ export function getWhatsAppStatusUnified() {
   };
 }
 
+/** Baixa uma mídia recebida pela Cloud API (2 passos: id → URL assinada → bytes). */
+async function downloadMetaMedia(mediaId) {
+  const cfg = getDecryptedConnectionConfig('whatsapp', 'meta');
+  if (!cfg.token || !mediaId) return null;
+  const auth = { Authorization: `Bearer ${cfg.token}` };
+  const info = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(mediaId)}`, { headers: auth, signal: AbortSignal.timeout(20_000) });
+  if (!info.ok) throw new Error(`Meta media HTTP ${info.status}`);
+  const meta = await info.json();
+  if (!meta?.url) throw new Error('Meta não devolveu a URL da mídia.');
+  const file = await fetch(meta.url, { headers: auth, signal: AbortSignal.timeout(60_000) });
+  if (!file.ok) throw new Error(`Download da mídia HTTP ${file.status}`);
+  return { buffer: Buffer.from(await file.arrayBuffer()), mimetype: meta.mime_type || 'audio/ogg' };
+}
+
 export function registerWhatsAppWebhookRoutes(app, { onIncomingMessage }) {
   // Official Meta Cloud API Webhook Verification
   app.get('/api/whatsapp/webhook', (req, res) => {
@@ -180,8 +194,10 @@ export function registerWhatsAppWebhookRoutes(app, { onIncomingMessage }) {
     const token = req.query['hub.verify_token'];
     const challenge = req.query['hub.challenge'];
     const cfg = getDecryptedConnectionConfig('whatsapp', 'meta');
-    if (mode === 'subscribe' && cfg.verifyToken && token === cfg.verifyToken) {
-      return res.status(200).send(String(challenge || ''));
+    const igual = (a, b) =>
+      crypto.timingSafeEqual(crypto.createHash('sha256').update(String(a)).digest(), crypto.createHash('sha256').update(String(b)).digest());
+    if (mode === 'subscribe' && cfg.verifyToken && token && igual(token, cfg.verifyToken)) {
+      return res.status(200).type('text/plain').send(String(challenge || ''));
     }
     return res.status(403).json({ error: 'Verify token inválido para o webhook da Meta.' });
   });
@@ -190,12 +206,24 @@ export function registerWhatsAppWebhookRoutes(app, { onIncomingMessage }) {
   app.post('/api/whatsapp/webhook', async (req, res) => {
     try {
       const cfg = getDecryptedConnectionConfig('whatsapp', 'meta');
+      // Autorização: a chave do webhook (?token= ou cabeçalho X-Webhook-Token) OU a assinatura
+      // HMAC válida da Meta (App Secret). Sem uma das duas, a mensagem é recusada.
+      const sameText = (a, b) => {
+        const x = crypto.createHash('sha256').update(String(a)).digest();
+        const y = crypto.createHash('sha256').update(String(b)).digest();
+        return crypto.timingSafeEqual(x, y);
+      };
+      const given = String(req.query?.token || req.headers['x-webhook-token'] || '');
+      const tokenOk = Boolean(given) && sameText(given, getWebhookToken());
       const sig = req.headers['x-hub-signature-256'];
-      if (cfg.appSecret && sig && req.body) {
-        const expected = 'sha256=' + crypto.createHmac('sha256', cfg.appSecret).update(req.rawBody || Buffer.from(JSON.stringify(req.body))).digest('hex');
-        if (String(sig).length !== expected.length || !crypto.timingSafeEqual(Buffer.from(String(sig)), Buffer.from(expected))) {
-          return res.status(401).json({ error: 'Assinatura X-Hub-Signature-256 inválida.' });
-        }
+      let sigOk = false;
+      if (cfg.appSecret && sig && req.rawBody) {
+        const expected = 'sha256=' + crypto.createHmac('sha256', cfg.appSecret).update(req.rawBody).digest('hex');
+        if (!sameText(sig, expected)) return res.status(401).json({ error: 'Assinatura X-Hub-Signature-256 inválida.' });
+        sigOk = true;
+      }
+      if (!tokenOk && !sigOk) {
+        return res.status(401).json({ error: 'Webhook não autorizado. Use o endereço com a chave mostrado em Configurações → Conexões → WhatsApp.' });
       }
 
       const body = req.body || {};
@@ -208,10 +236,18 @@ export function registerWhatsAppWebhookRoutes(app, { onIncomingMessage }) {
             for (const msg of val.messages || []) {
               const from = cleanDigits(msg.from);
               const text = msg.text?.body || msg.button?.text || msg.interactive?.button_reply?.title || '';
-              if (!from || !text) continue;
+              let audio = null;
+              if (msg.type === 'audio' && msg.audio?.id) {
+                try {
+                  audio = await downloadMetaMedia(msg.audio.id);
+                } catch (err) {
+                  console.error('[meta] não consegui baixar o áudio:', err?.message || err);
+                }
+              }
+              if (!from || (!text && !audio)) continue;
               const contactName = contacts.find((c) => cleanDigits(c.wa_id) === from)?.profile?.name || from;
               if (typeof onIncomingMessage === 'function') {
-                await onIncomingMessage({ phone: from, name: contactName, text, provider: 'meta' });
+                await onIncomingMessage({ phone: from, name: contactName, text, audio, waId: msg.id, provider: 'meta' });
               }
             }
           }
