@@ -34,6 +34,7 @@ h2{font-size:17px;margin:26px 0 10px}
 .critico .dot,.dot.critico{background:var(--red)}.atencao .dot,.dot.atencao{background:var(--amb)}.dot.ok{background:var(--ok)}
 .empty{color:var(--soft);padding:10px 0}
 .tbl{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+code{font-size:13px;background:var(--accs);padding:1px 5px;border-radius:4px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{font-size:12px;color:var(--soft);font-weight:600;white-space:nowrap}
@@ -100,6 +101,15 @@ dialog::backdrop{background:rgb(0 0 0 / .45)}
       <tbody id="rows"><tr><td colspan="9" class="empty">Carregando…</td></tr></tbody>
     </table>
   </div>
+  <h2>Avisos no seu celular e e-mail</h2>
+  <div class="tbl" style="padding:14px 16px">
+    <div id="avisos" class="muted">Carregando…</div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px">
+      <button class="btn" id="testar">Enviar aviso de teste</button><span id="testeRes" class="muted" role="status"></span>
+    </div>
+    <div id="hist" style="margin-top:12px"></div>
+  </div>
+
   <p class="note" id="note">O painel mostra só números agregados de cada clínica: nenhum nome, telefone ou conversa de paciente. Custo de IA vem do registro de consumo de cada clínica; custo de transcrição é estimado pelo preço de tabela do provedor.</p>
 </div>
 
@@ -201,12 +211,36 @@ dialog::backdrop{background:rgb(0 0 0 / .45)}
     $('#dlg').showModal();
   }
 
+  const tipoTxt = { novo: 'Novo problema', continua: 'Lembrete', resolvido: 'Resolvido', resumo: 'Resumo do dia', teste: 'Teste' };
+  async function carregarAvisos() {
+    try {
+      const a = await (await fetch('/api/alertas')).json();
+      const canais = a.canais.length
+        ? a.canais.map((c) => `<span class="chip"><i class="dot ok"></i>${esc(c.nome)} · ${esc(c.destino)}</span>`).join(' &nbsp; ')
+        : '<span class="chip"><i class="dot atencao"></i>Nenhum canal configurado. No servidor, rode <code>./alertas.sh</code>.</span>';
+      $('#avisos').innerHTML = `<div>${canais}</div><div class="dm" style="margin-top:6px">Verifica a cada ${esc(a.intervaloMin < 1 ? `${Math.round(a.intervaloMin * 60)} s` : `${Math.round(a.intervaloMin)} min`)} · repete a cada ${esc(a.repetirHoras < 1 ? `${Math.max(1, Math.round(a.repetirHoras * 60))} min` : `${Math.round(a.repetirHoras * 10) / 10} h`)} enquanto o problema continuar · ${a.resumoHora != null ? `resumo diário às ${esc(a.resumoHora)} h` : 'sem resumo diário'} · última verificação ${esc(a.ultimaVerificacao ? quando(a.ultimaVerificacao) : 'ainda não feita')}</div>`;
+      $('#hist').innerHTML = a.historico.length
+        ? '<div class="dm" style="margin-bottom:4px">Últimos envios</div>' + a.historico.map((h) => `<div class="kv"><span>${esc(tipoTxt[h.tipo] || h.tipo)} · ${esc(h.titulo.replace(/^\[ZapFlow\]\s*/, ''))}</span><b>${esc(quando(h.em))} · ${h.resultados.map((r) => r.ok ? `${esc(r.canal)} ok` : `${esc(r.canal)} falhou: ${esc(r.erro)}`).join(', ')}</b></div>`).join('')
+        : '<div class="dm">Nenhum aviso enviado ainda.</div>';
+    } catch { $('#avisos').textContent = 'Não consegui carregar os avisos.'; }
+  }
+  $('#testar').addEventListener('click', async () => {
+    $('#testeRes').textContent = 'Enviando…';
+    try {
+      const r = await fetch('/api/alertas/testar', { method: 'POST', headers: { 'X-Painel': '1' } });
+      const o = await r.json();
+      $('#testeRes').textContent = o.erro || o.resultados.map((x) => x.ok ? `${x.canal}: enviado` : `${x.canal}: falhou (${x.erro})`).join(' · ');
+    } catch (e) { $('#testeRes').textContent = `Falhou: ${e.message}`; }
+    carregarAvisos();
+  });
+
   async function carregar(forcar) {
     try {
       const r = await fetch(`/api/clinicas?dias=${dias}${forcar ? '&atualizar=1' : ''}`);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       dados = await r.json();
       render();
+      carregarAvisos();
     } catch (e) {
       $('#upd').textContent = `Não consegui atualizar (${e.message}). Tentando de novo em 1 minuto.`;
     }

@@ -6,3 +6,4 @@ docker-compose.yml
 Caddyfile
 *.tmp
 .env
+painel-estado/

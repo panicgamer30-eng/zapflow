@@ -78,6 +78,7 @@ done < "$CONF"
 
 # Painel do revendedor (só sobe depois de ./painel.sh definir domínio e senha)
 if [ -n "${PAINEL_DOMINIO:-}" ] && [ -n "${PAINEL_SENHA_HASH:-}" ]; then
+  mkdir -p painel-estado && chown 1000:1000 painel-estado 2>/dev/null || true
   cat >> Caddyfile.tmp <<CADDY
 
 $PAINEL_DOMINIO {
@@ -100,6 +101,8 @@ CADDY
     user: "1000:1000"
     working_dir: /painel
     command: ["node", "--no-warnings", "server.mjs"]
+    # Canais de aviso (e-mail, WhatsApp, Telegram, webhook) vêm do deploy/.env; veja ./alertas.sh
+    env_file: [.env]
     environment:
       SUPORTE_TOKEN: "${SUPORTE_TOKEN}"
       PAINEL_LIMITE_IA_BRL: "${PAINEL_LIMITE_IA_BRL:-100}"
@@ -109,6 +112,7 @@ CADDY
       - ./painel:/painel:ro
       - ./clinicas.conf:/config/clinicas.conf:ro
       - ./backups:/backups:ro
+      - ./painel-estado:/estado
     mem_limit: 256m
 YML
 fi

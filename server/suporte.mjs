@@ -126,6 +126,21 @@ export function buildSupportReport({ days = 30, getWhatsAppStatus } = {}) {
   const porEtapa = new Map(db.prepare('SELECT stage, count(*) n FROM contacts GROUP BY stage').all().map((r) => [r.stage, r.n]));
   const funil = etapas.map((s) => ({ etapa: s.id, rotulo: s.label, qtd: porEtapa.get(s.id) || 0 }));
 
+  // Últimas 24 h: base dos alertas de falha (o período escolhido no painel não serve para alertar).
+  const since24 = new Date(Date.now() - 86400_000).toISOString();
+  const aud24 = one(
+    `SELECT count(*) recebidos,
+            sum(json_extract(meta_json, '$.transcriptionError') IS NOT NULL
+                AND json_extract(meta_json, '$.transcriptionError') NOT LIKE 'Transcrição desligada%') falhas
+     FROM messages WHERE sender = 'client' AND json_extract(meta_json, '$.inboundAudio') = 1 AND created_at >= ?`,
+    since24
+  );
+  let ia24 = { chamadas: 0, erros: 0 };
+  try {
+    const t = one("SELECT sum(calls_count) chamadas, sum(status <> 'ok') erros FROM ai_usage_events WHERE created_at >= ?", since24);
+    ia24 = { chamadas: t.chamadas || 0, erros: t.erros || 0 };
+  } catch {}
+
   const ultimoLogin = one("SELECT max(created_at) t FROM auth_audit_log WHERE event = 'login_ok'").t || null;
   const falhasLogin7d = one("SELECT count(*) n FROM auth_audit_log WHERE event = 'login_fail' AND created_at >= ?", since7).n || 0;
 
@@ -168,6 +183,12 @@ export function buildSupportReport({ days = 30, getWhatsAppStatus } = {}) {
     },
     ia: { ...ia, configurada: Boolean(store.active?.ia || aiCfg.apiKey) },
     funil,
+    ultimas24h: {
+      audiosRecebidos: aud24.recebidos || 0,
+      falhasTranscricao: aud24.falhas || 0,
+      chamadasIA: ia24.chamadas,
+      errosIA: ia24.erros,
+    },
     acessos: { ultimoLogin, falhasLogin7d },
     armazenamento: {
       bancoMb: fileMb(path.join(DATA_DIR, 'crm.sqlite'), path.join(DATA_DIR, 'crm.sqlite-wal')),

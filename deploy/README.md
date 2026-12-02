@@ -78,6 +78,44 @@ Crie antes o registro DNS do domínio do painel. O script mostra a senha uma ún
 
   Depois de mudar, rode `./gerar.sh`.
 
+### Avisos no seu WhatsApp e e-mail
+
+O painel verifica as clínicas sozinho a cada 5 minutos e avisa você:
+
+- quando um problema **crítico** (clínica fora do ar, WhatsApp desconectado) ou **de atenção**
+  (backup atrasado, transcrição ou IA falhando nas últimas 24 h, consumo acima do limite, memória
+  alta, muitos logins errados) aparece em **duas verificações seguidas**, para não disparar numa
+  reinicialização rápida;
+- de novo a cada 12 h enquanto o problema continuar;
+- quando o problema é resolvido;
+- opcionalmente, com um resumo diário.
+
+Enquanto uma clínica está fora do ar, os outros avisos dela ficam em espera, em vez de virarem
+um "resolvido". As mensagens citam só a clínica e o problema, nunca dados de pacientes.
+
+```bash
+./alertas.sh email        # Resend ou Brevo (planos gratuitos)
+./alertas.sh whatsapp     # CallMeBot: grátis, no seu próprio número
+./alertas.sh telegram     # bot do Telegram
+./alertas.sh webhook      # n8n, Zapier, Make, Evolution API…
+./alertas.sh resumo 8     # resumo diário às 8 h (Brasília); "resumo off" desliga
+./alertas.sh testar       # manda um aviso de teste por todos os canais
+./alertas.sh status
+```
+
+As chaves são digitadas sem aparecer na tela e ficam só em `deploy/.env`. O painel também tem um
+botão **Enviar aviso de teste** e mostra os últimos envios, com o resultado de cada canal.
+
+- **WhatsApp pelo CallMeBot:** gratuito e para uso pessoal, mas não oficial e sem garantia de
+  entrega. Para avisos que não podem falhar, use também o e-mail ou o Telegram.
+- **E-mail:** o Resend e o Brevo exigem verificar o domínio do remetente antes de enviar.
+
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `PAINEL_ALERTA_SEG` | `300` | Intervalo entre verificações, em segundos |
+| `PAINEL_REPETIR_HORAS` | `12` | De quanto em quanto tempo repetir um problema não resolvido |
+| `PAINEL_RESUMO_HORA` | — | Hora do resumo diário (0 a 23, Brasília) |
+
 ## Backup e restauração
 
 - `./backup.sh` copia, de cada clínica, o banco (cópia consistente, sem parar o sistema), áudios,
@@ -115,6 +153,7 @@ Faz backup, baixa o código do fork, reconstrói a imagem e reinicia todas as cl
 | `backup.sh` / `restaurar.sh` | Backup diário e restauração. |
 | `atualizar.sh` | Atualiza o código de todas as clínicas. |
 | `painel.sh` / `painel/` | Liga o painel do revendedor e o código dele. |
+| `alertas.sh` | Configura e testa os avisos por e-mail, WhatsApp, Telegram ou webhook. |
 | `.env` | Segredos do servidor (token interno e senha do painel). Fica só no servidor. |
 | `instalar-servidor.sh` | Preparação inicial do Ubuntu. |
 
