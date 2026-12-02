@@ -81,7 +81,6 @@ import { ProposalsModule } from './components/ProposalsModule';
 import { ConnectionsHub, type SystemSubTab } from './components/ConnectionsHub';
 import { OnboardingWizard } from './components/OnboardingWizard';
 import { OperationsRoom } from './components/OperationsRoom';
-import { PedagioModule } from './components/PedagioModule';
 import { AutoReplyPanel } from './components/AutoReplyPanel';
 import { TextoWhatsapp, Selo, EtiquetaAutomatica, EtiquetaIa, rotuloDia, mesmoDia, hora as horaWa } from './components/WhatsAppChat';
 import { AuthGate, type AuthUser } from './components/AuthGate';
@@ -104,7 +103,7 @@ import {
   WeekPillBars,
 } from './components/BentoWidgets';
 
-type NavTab = 'dashboard' | 'inbox' | 'kanban' | 'proposals' | 'customers' | 'tracking' | 'cash' | 'workflow' | 'agents' | 'operations' | 'catalog' | 'meetings' | 'connections' | 'pedagio' | 'usuarios';
+type NavTab = 'dashboard' | 'inbox' | 'kanban' | 'proposals' | 'customers' | 'tracking' | 'cash' | 'workflow' | 'agents' | 'operations' | 'catalog' | 'meetings' | 'connections' | 'usuarios';
 type AgentsSubTab = 'consulta' | 'mapa' | 'biblioteca' | 'conectadas' | 'agentes' | 'skills';
 type ConnSubTab = 'wa' | 'voice' | 'ai' | 'mcp';
 type CashSubTab = 'visao' | 'pix' | 'custos' | 'estoque' | 'previa';
@@ -123,7 +122,6 @@ const NAV_TABS: NavTab[] = [
   'catalog',
   'meetings',
   'connections',
-  'pedagio',
   'usuarios',
 ];
 const AGENTS_SUBS: AgentsSubTab[] = ['consulta', 'mapa', 'biblioteca', 'conectadas', 'agentes', 'skills'];
@@ -179,7 +177,6 @@ const SCREEN_META: Record<NavTab, { overline: string; title: string; subtitle: s
   catalog: { overline: 'Ofertas', title: 'Catálogo', subtitle: '' },
   meetings: { overline: 'Compromissos', title: 'Agenda', subtitle: '' },
   connections: { overline: 'Sistema', title: 'Configurações', subtitle: '' },
-  pedagio: { overline: 'Comunidade', title: 'Pedágio', subtitle: '' },
   usuarios: { overline: 'Equipe', title: 'Usuários', subtitle: '' },
 };
 
@@ -1248,29 +1245,7 @@ export default function App() {
             </button>
             )}
 
-            {perfil === 'admin' && (
-            <button
-              className={`sb-rail-item ${tab === 'pedagio' ? 'active' : ''}`}
-              type="button"
-              title="Pedágio (100% Grátis)"
-              onClick={() => {
-                setTab('pedagio');
-              }}
-            >
-              <span className="sb-rail-ico">
-                <svg className="sb-cancela" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <rect x="2.5" y="9" width="4" height="12" rx="1.2" stroke="currentColor" strokeWidth="1.75" />
-                  <g className="sb-cancela-arm">
-                    <rect x="5" y="9.2" width="17" height="3.6" rx="1.8" stroke="currentColor" strokeWidth="1.6" />
-                    <path d="M10 9.4l1.6 3.2M14.5 9.4l1.6 3.2M19 9.4l1.6 3.2" stroke="#ef4444" strokeWidth="1.8" strokeLinecap="round" />
-                  </g>
-                  <circle cx="4.5" cy="11" r="1.4" fill="currentColor" />
-                </svg>
-              </span>
-              {!sidebarMini && <span className="sb-rail-label">Pedágio</span>}
-            </button>
-            )}
-          </div>
+                      </div>
 
           <div className="sb-divider" aria-hidden />
 
@@ -3186,7 +3161,6 @@ export default function App() {
           />
         )}
 
-        {tab === 'pedagio' && <PedagioModule />}
         {tab === 'usuarios' && perfil === 'admin' && (
           <UsuariosModule
             meuId={authUser.id}

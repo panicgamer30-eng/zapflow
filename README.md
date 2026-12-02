@@ -42,19 +42,6 @@ Ajustes feitos sobre o ZapFlow original para uso por clínicas no celular:
 
 > Para acessar pelo celular fora da rede da clínica, publique o ZapFlow num servidor com domínio e **HTTPS** (veja `deploy/`).
 
-## 🚧 Pedágio
-
-O ZapFlow é grátis. O pedágio não custa nada, só faz isso aqui antes de instalar:
-
-- [ ] [Entrar no grupo do WhatsApp](https://chat.whatsapp.com/Ls9XNiIPoM0LmLYgsHRfPV)
-- [ ] [Seguir o @achillessjunior no X](https://x.com/achillessjunior)
-- [ ] [Seguir o @mongarde_ no X](https://x.com/mongarde_)
-- [ ] [Seguir o @joaoedicao no X](https://x.com/joaoedicao)
-- [ ] [Cadastrar seu projeto no Mamãe Virei Dev](https://mamaevireidev.com.br)
-- [ ] [Dar uma estrela no Clara Finance](https://github.com/cesaroeduardo/clara-finance)
-- [ ] [Visitar o deidegraca.com.br](https://deidegraca.com.br)
-- [ ] ⭐ Dar uma estrela aqui no ZapFlow
-
 ## Instalação rápida
 
 ```bash
