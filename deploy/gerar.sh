@@ -6,6 +6,15 @@ cd "$(dirname "$0")"
 CONF=clinicas.conf
 [ -f "$CONF" ] || { echo "Arquivo $CONF não existe. Use ./nova-clinica.sh para cadastrar a primeira clínica."; exit 1; }
 
+# Segredos do servidor em deploy/.env (fora do git; o Docker Compose lê sozinho): token interno do painel e acesso ao painel.
+if [ ! -f .env ]; then
+  echo "SUPORTE_TOKEN='$(openssl rand -hex 32)'" > .env
+  chmod 600 .env
+fi
+# shellcheck disable=SC1091
+. ./.env
+mkdir -p backups && chgrp 1000 backups 2>/dev/null || true; chmod 750 backups
+
 if ! docker image inspect zapflow:latest >/dev/null 2>&1; then
   echo "Construindo a imagem do ZapFlow (primeira vez demora alguns minutos)..."
   docker build -t zapflow:latest ..
@@ -43,6 +52,8 @@ while read -r slug dominio _; do
 
 $dominio {
   encode gzip
+  # O relatório de suporte só é lido pelo painel, pela rede interna. Pela internet: não existe.
+  respond /api/suporte/* 404
   reverse_proxy zf-$slug:4180
 }
 CADDY
@@ -54,6 +65,7 @@ CADDY
     environment:
       APP_URL: "https://$dominio"
       ZAPFLOW_SEM_EXEMPLOS: "1"
+      ZAPFLOW_SUPORTE_TOKEN: "\${SUPORTE_TOKEN}"
     volumes:
       - ./clinicas/$slug:/app/data
     mem_limit: 768m
@@ -63,6 +75,43 @@ CADDY
 YML
   n=$((n+1))
 done < "$CONF"
+
+# Painel do revendedor (só sobe depois de ./painel.sh definir domínio e senha)
+if [ -n "${PAINEL_DOMINIO:-}" ] && [ -n "${PAINEL_SENHA_HASH:-}" ]; then
+  cat >> Caddyfile.tmp <<CADDY
+
+$PAINEL_DOMINIO {
+  encode gzip
+  basic_auth {
+    ${PAINEL_USUARIO:-admin} $PAINEL_SENHA_HASH
+  }
+  header {
+    X-Robots-Tag "noindex"
+    X-Frame-Options "DENY"
+  }
+  reverse_proxy painel:8080
+}
+CADDY
+  cat >> docker-compose.yml.tmp <<'YML'
+  painel:
+    image: node:22-bookworm-slim
+    init: true
+    restart: unless-stopped
+    user: "1000:1000"
+    working_dir: /painel
+    command: ["node", "--no-warnings", "server.mjs"]
+    environment:
+      SUPORTE_TOKEN: "${SUPORTE_TOKEN}"
+      PAINEL_LIMITE_IA_BRL: "${PAINEL_LIMITE_IA_BRL:-100}"
+      PAINEL_DOLAR: "${PAINEL_DOLAR:-5.5}"
+      PAINEL_PRECOS_JSON: "${PAINEL_PRECOS_JSON:-}"
+    volumes:
+      - ./painel:/painel:ro
+      - ./clinicas.conf:/config/clinicas.conf:ro
+      - ./backups:/backups:ro
+    mem_limit: 256m
+YML
+fi
 
 cat >> docker-compose.yml.tmp <<'YML'
 volumes:
@@ -74,6 +123,6 @@ YML
 touch Caddyfile
 cat Caddyfile.tmp > Caddyfile && rm -f Caddyfile.tmp
 mv docker-compose.yml.tmp docker-compose.yml
-docker compose up -d --remove-orphans
+docker compose up -d --remove-orphans   # lê SUPORTE_TOKEN e afins de deploy/.env
 docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || true
 echo "Pronto: $n clínica(s) no ar."

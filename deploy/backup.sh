@@ -5,12 +5,15 @@ set -euo pipefail
 cd "$(dirname "$0")"
 DIAS="${BACKUP_DIAS:-14}"
 data=$(date +%Y-%m-%d_%H%M)
-mkdir -p backups && chmod 700 backups
+# Arquivos de backup só legíveis pelo root (têm dados de saúde e chaves).
+# As pastas ficam listáveis pelo grupo 1000, para o painel ver data e tamanho sem abrir o conteúdo.
+umask 077
+mkdir -p backups && chgrp 1000 backups 2>/dev/null || true; chmod 750 backups
 
 while read -r slug _; do
   [[ -z "${slug:-}" || "$slug" == \#* ]] && continue
   dir="clinicas/$slug"; [ -d "$dir" ] || continue
-  mkdir -p "backups/$slug"
+  mkdir -p "backups/$slug" && chgrp 1000 "backups/$slug" 2>/dev/null || true; chmod 750 "backups/$slug"
   # Cópia consistente do SQLite feita pelo próprio container, sem parar o sistema.
   docker compose exec -T "zf-$slug" node --no-warnings -e '
     const { DatabaseSync } = require("node:sqlite");

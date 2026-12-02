@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel das clínicas</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f6,#0d1312);--card:light-dark(#fff,#151d1b);--ink:light-dark(#13201d,#e6efed);--soft:light-dark(#566663,#9fb2ae);--line:light-dark(#dfe6e4,#25332f);--acc:#0f5e57;--accs:light-dark(#e3f2ef,#16302c);--red:light-dark(#b42318,#ff8a80);--reds:light-dark(#fdecea,#3a1916);--amb:light-dark(#9a5b00,#ffc266);--ambs:light-dark(#fff4e0,#33260f);--ok:light-dark(#18794e,#6fdba7)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:20px max(16px,3vw) 48px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+h1{font-size:28px;line-height:1.1;margin:0;letter-spacing:-.02em}
+.sub{color:var(--soft);font-size:13px;margin-top:4px}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;padding:9px 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;border-radius:10px;padding:9px 14px;min-height:40px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:20px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{color:var(--soft);font-size:13px}
+.kpi.bad b{color:var(--red)}
+h2{font-size:17px;margin:26px 0 10px}
+.alerts{display:grid;gap:8px}
+.al{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.al.critico{background:var(--reds);border-color:transparent}
+.al.atencao{background:var(--ambs);border-color:transparent}
+.al strong{overflow-wrap:anywhere}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;align-self:center;background:var(--soft)}
+.critico .dot,.dot.critico{background:var(--red)}.atencao .dot,.dot.atencao{background:var(--amb)}.dot.ok{background:var(--ok)}
+.empty{color:var(--soft);padding:10px 0}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--soft);font-weight:600;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--accs)}
+tr:last-child td{border-bottom:0}
+.nm{font-weight:600}.dm{color:var(--soft);font-size:12.5px;overflow-wrap:anywhere}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}
+.muted{color:var(--soft)}
+dialog{border:0;padding:0;border-radius:16px;width:min(760px,calc(100vw - 24px));background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0 / .45)}
+.dh{display:flex;justify-content:space-between;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.db{padding:6px 20px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}
+.db section{padding-top:12px}
+.db h3{font-size:14px;margin:0 0 8px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.kv b{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--acc);min-width:2px}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.full{grid-column:1/-1}
+.note{font-size:12.5px;color:var(--soft);margin-top:18px}
+@media(max-width:760px){
+ table,tbody,tr,td{display:block}thead{display:none}
+ tbody tr{padding:12px 14px;border-bottom:1px solid var(--line)}
+ td{border:0;padding:3px 0;display:flex;justify-content:space-between;gap:12px}
+ td::before{content:attr(data-l);color:var(--soft);font-size:12.5px}
+ td:first-child{display:block}td:first-child::before{display:none}
+ td.n{text-align:right}
+ .db{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Painel das clínicas</h1>
+      <div class="sub" id="upd">Carregando…</div>
+    </div>
+    <div class="ctl">
+      <div class="seg" role="group" aria-label="Período">
+        <button data-d="7" aria-pressed="false">7 dias</button>
+        <button data-d="30" aria-pressed="true">30 dias</button>
+        <button data-d="90" aria-pressed="false">90 dias</button>
+      </div>
+      <button class="btn" id="ref">Atualizar</button>
+    </div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <h2>Alertas</h2>
+  <div class="alerts" id="alerts"></div>
+
+  <h2>Clínicas</h2>
+  <div class="tbl">
+    <table>
+      <thead><tr>
+        <th>Clínica</th><th>Estado</th><th class="n">Mensagens rec. / env.</th><th class="n">Conversas</th>
+        <th class="n">Áudios transcritos</th><th class="n">IA (chamadas)</th><th class="n">Custo estimado</th>
+        <th>Último backup</th><th>Último acesso</th>
+      </tr></thead>
+      <tbody id="rows"><tr><td colspan="9" class="empty">Carregando…</td></tr></tbody>
+    </table>
+  </div>
+  <p class="note" id="note">O painel mostra só números agregados de cada clínica: nenhum nome, telefone ou conversa de paciente. Custo de IA vem do registro de consumo de cada clínica; custo de transcrição é estimado pelo preço de tabela do provedor.</p>
+</div>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <div class="dh"><div><h2 id="dt" style="margin:0"></h2><div class="dm" id="dd"></div></div><button class="btn" id="dclose">Fechar</button></div>
+  <div class="db" id="dbody"></div>
+</dialog>
+
+<script>
+{
+  const $ = (s) => document.querySelector(s);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (n) => Number(n || 0).toLocaleString('pt-BR');
+  const brl = (n) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const quando = (iso) => {
+    if (!iso) return 'nunca';
+    const h = (Date.now() - Date.parse(iso)) / 3600000;
+    if (h < 1) return `há ${Math.max(1, Math.round(h * 60))} min`;
+    if (h < 48) return `há ${Math.round(h)} h`;
+    return `há ${Math.round(h / 24)} dias`;
+  };
+  const nomeDe = (c) => (c.relatorio?.empresa && c.relatorio.empresa !== 'Minha Empresa' ? c.relatorio.empresa : c.slug);
+  const nivelOrd = { critico: 0, atencao: 1, info: 2 };
+  let dias = 30, dados = null;
+
+  function estado(c) {
+    if (!c.relatorio) return '<span class="chip"><i class="dot critico"></i>Fora do ar</span>';
+    const wa = c.relatorio.whatsapp;
+    return `<span class="chip"><i class="dot ok"></i>No ar</span><br><span class="chip"><i class="dot ${wa.conectado ? 'ok' : 'critico'}"></i>WhatsApp ${wa.conectado ? (wa.oficial ? 'oficial' : 'QR') : 'desconectado'}</span>`;
+  }
+
+  function render() {
+    const cs = dados.clinicas;
+    const on = cs.filter((c) => c.relatorio);
+    const crit = cs.flatMap((c) => c.alertas).filter((a) => a.nivel === 'critico').length;
+    const soma = (f) => on.reduce((s, c) => s + (f(c.relatorio) || 0), 0);
+    const custo = cs.reduce((s, c) => s + c.custoTotalBrl, 0);
+    $('#kpis').innerHTML = [
+      [`${on.length} de ${cs.length}`, 'clínicas no ar', on.length < cs.length],
+      [num(crit), 'alertas críticos', crit > 0],
+      [num(soma((r) => r.uso.mensagensRecebidas)), `mensagens recebidas (${dias} dias)`],
+      [num(soma((r) => r.uso.conversasAtivas)), 'conversas com pacientes'],
+      [`${num(soma((r) => r.audio.transcritos))} · ${num(Math.round(soma((r) => r.audio.minutos)))} min`, 'áudios transcritos'],
+      [brl(custo), 'custo estimado de IA + transcrição'],
+    ].map(([v, l, bad]) => `<div class="kpi${bad ? ' bad' : ''}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+
+    const als = cs.flatMap((c) => c.alertas.map((a) => ({ ...a, c }))).sort((a, b) => nivelOrd[a.nivel] - nivelOrd[b.nivel]);
+    $('#alerts').innerHTML = als.length
+      ? als.map((a) => `<div class="al ${a.nivel}"><i class="dot"></i><strong>${esc(nomeDe(a.c))}</strong><span>${esc(a.texto)}</span></div>`).join('')
+      : '<div class="empty">Nenhum alerta. Tudo funcionando.</div>';
+
+    $('#rows').innerHTML = cs.length ? cs.map((c, i) => {
+      const r = c.relatorio;
+      const nome = nomeDe(c);
+      if (!r) return `<tr data-i="${i}" tabindex="0"><td><div class="nm">${esc(nome)}</div><div class="dm">${esc(c.dominio)}</div></td><td data-l="Estado"><span>${estado(c)}</span></td><td colspan="7" class="muted" data-l="Erro">${esc(c.erro)}</td></tr>`;
+      return `<tr data-i="${i}" tabindex="0">
+        <td><div class="nm">${esc(nome)}</div><div class="dm">${esc(c.dominio)}</div></td>
+        <td data-l="Estado"><span>${estado(c)}</span></td>
+        <td class="n" data-l="Mensagens rec. / env.">${num(r.uso.mensagensRecebidas)} / ${num(r.uso.mensagensEnviadas)}</td>
+        <td class="n" data-l="Conversas">${num(r.uso.conversasAtivas)}</td>
+        <td class="n" data-l="Áudios transcritos"><span>${num(r.audio.transcritos)} de ${num(r.audio.recebidos)}<span class="dm" style="display:block">${num(r.audio.minutos)} min</span></span></td>
+        <td class="n" data-l="IA (chamadas)">${num(r.ia.chamadas)}</td>
+        <td class="n" data-l="Custo estimado">${brl(c.custoTotalBrl)}</td>
+        <td data-l="Último backup">${c.backup ? esc(quando(c.backup.em)) : '<span class="muted">nenhum</span>'}</td>
+        <td data-l="Último acesso">${esc(quando(r.acessos.ultimoLogin))}</td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="9" class="empty">Nenhuma clínica cadastrada em clinicas.conf.</td></tr>';
+
+    $('#upd').textContent = `Atualizado ${new Date(dados.geradoEm).toLocaleTimeString('pt-BR')} · atualiza sozinho a cada minuto`;
+  }
+
+  function detalhe(c) {
+    const r = c.relatorio;
+    $('#dt').textContent = nomeDe(c);
+    $('#dd').textContent = `${c.dominio} · ${c.slug}`;
+    if (!r) { $('#dbody').innerHTML = `<section class="full"><p>${esc(c.erro)}</p></section>`; return $('#dlg').showModal(); }
+    const kv = (k, v) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
+    const max = Math.max(1, ...r.funil.map((f) => f.qtd));
+    $('#dbody').innerHTML = `
+      <section><h3>Uso (${r.periodoDias} dias)</h3>
+        ${kv('Mensagens recebidas', num(r.uso.mensagensRecebidas))}${kv('Mensagens enviadas', num(r.uso.mensagensEnviadas))}
+        ${kv('Respostas automáticas', num(r.uso.respostasAutomaticas))}${kv('Respostas da IA', num(r.uso.respostasIA))}
+        ${kv('Conversas com pacientes', num(r.uso.conversasAtivas))}${kv('Contatos novos', num(r.uso.contatosNovos))}${kv('Contatos no total', num(r.uso.contatosTotal))}</section>
+      <section><h3>Funil hoje</h3>${r.funil.map((f) => `<div class="bar"><span>${esc(f.rotulo)}<i style="width:${(f.qtd / max) * 100}%"></i></span><em>${num(f.qtd)}</em></div>`).join('') || '<div class="muted">Sem etapas.</div>'}</section>
+      <section><h3>Consumo</h3>
+        ${kv('IA: chamadas', num(r.ia.chamadas))}${kv('IA: erros', num(r.ia.erros))}
+        ${kv('IA: tokens (entrada / saída)', `${num(r.ia.tokensEntrada)} / ${num(r.ia.tokensSaida)}`)}${kv('IA: custo', brl(r.ia.custoBrl))}
+        ${r.ia.porProvedor.map((p) => kv(`· ${p.provedor} ${p.modelo}`, brl(p.custoBrl))).join('')}
+        ${kv('Transcrição: provedor', r.audio.provedorAtivo || 'desligada')}${kv('Áudios: transcritos / recebidos', `${num(r.audio.transcritos)} / ${num(r.audio.recebidos)}`)}
+        ${kv('Transcrição: falhas', num(r.audio.falhas))}${kv('Transcrição: minutos', num(r.audio.minutos))}${kv('Transcrição: custo estimado', brl(c.custoTranscricaoBrl))}</section>
+      <section><h3>Instalação</h3>
+        ${kv('WhatsApp', `${r.whatsapp.provedor || '—'} · ${r.whatsapp.status}`)}${kv('Última mensagem recebida', quando(r.whatsapp.ultimaEntrada))}
+        ${kv('Último acesso da clínica', quando(r.acessos.ultimoLogin))}${kv('Logins errados (7 dias)', num(r.acessos.falhasLogin7d))}
+        ${kv('Último backup', c.backup ? `${quando(c.backup.em)} · ${c.backup.mb < 0.1 ? '< 0,1' : c.backup.mb} MB` : 'nenhum')}
+        ${kv('Banco / áudios / mídias', `${r.armazenamento.bancoMb} / ${r.armazenamento.audiosMb} / ${r.armazenamento.midiasMb} MB`)}
+        ${kv('Memória', `${r.instancia.memoriaMb} MB`)}${kv('Ligado há', `${r.instancia.ligadoHaHoras} h`)}${kv('Versão', r.instancia.versao + (r.instancia.build ? ` (${r.instancia.build})` : ''))}
+        ${kv('Tempo de resposta', `${c.respostaMs} ms`)}</section>
+      ${c.alertas.length ? `<section class="full"><h3>Alertas</h3>${c.alertas.map((a) => `<div class="al ${a.nivel}"><i class="dot"></i><span>${esc(a.texto)}</span></div>`).join('')}</section>` : ''}`;
+    $('#dlg').showModal();
+  }
+
+  async function carregar(forcar) {
+    try {
+      const r = await fetch(`/api/clinicas?dias=${dias}${forcar ? '&atualizar=1' : ''}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      dados = await r.json();
+      render();
+    } catch (e) {
+      $('#upd').textContent = `Não consegui atualizar (${e.message}). Tentando de novo em 1 minuto.`;
+    }
+  }
+
+  document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+    dias = Number(b.dataset.d);
+    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    carregar(false);
+  }));
+  $('#ref').addEventListener('click', () => carregar(true));
+  $('#rows').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-i]'); if (tr && dados) detalhe(dados.clinicas[Number(tr.dataset.i)]); });
+  $('#rows').addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const tr = e.target.closest('tr[data-i]'); if (tr && dados) detalhe(dados.clinicas[Number(tr.dataset.i)]); });
+  $('#dclose').addEventListener('click', () => $('#dlg').close());
+  carregar(false);
+  setInterval(() => carregar(false), 60000);
+}
+</script>
+</body>
+</html>

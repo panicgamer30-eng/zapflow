@@ -44,6 +44,40 @@ conta. Entregue a senha à clínica por um canal seguro e peça para trocá-la n
 
 As instalações de clientes começam **sem dados de exemplo** (`ZAPFLOW_SEM_EXEMPLOS=1`).
 
+## Painel do revendedor
+
+Mostra todas as clínicas numa tela só: se cada uma está no ar, se o WhatsApp está conectado,
+mensagens, conversas, áudios transcritos, chamadas e custo de IA, custo estimado de transcrição,
+funil, último backup e último acesso da clínica, com alertas no topo.
+
+```bash
+./painel.sh painel.seudominio.com.br suporte
+```
+
+Crie antes o registro DNS do domínio do painel. O script mostra a senha uma única vez.
+
+- **Sem dados de pacientes:** cada clínica entrega ao painel só números agregados (rota
+  `/api/suporte/resumo`). Nenhum nome, telefone ou conversa sai da instância.
+- **Só pela rede interna:** o painel lê as clínicas por dentro do servidor, com um token
+  guardado em `deploy/.env`. Pela internet essa rota não existe, nem com o token.
+- **Protegido por usuário e senha** (o Caddy guarda só o hash). Para trocar a senha, rode
+  `./painel.sh` de novo.
+- **Alertas:** instância fora do ar, WhatsApp desconectado, backup com mais de 30 h,
+  transcrição ou IA falhando, consumo acima do limite, memória alta, muitos logins errados e
+  clínica que não entra no sistema.
+- **Custos:** o custo de IA vem do registro de consumo de cada clínica. O de transcrição é
+  **estimado** pelos minutos de áudio e pelo preço de tabela do provedor (Groq, OpenAI,
+  ElevenLabs, Deepgram), convertido pelo dólar de `PAINEL_DOLAR`. Confira os preços no site do
+  provedor; para mudar, defina no `deploy/.env`:
+
+  | Variável | Padrão | Para quê |
+  |---|---|---|
+  | `PAINEL_LIMITE_IA_BRL` | `100` | Alerta quando uma clínica passa deste custo no período |
+  | `PAINEL_DOLAR` | `5.5` | Cotação usada para converter o custo de transcrição |
+  | `PAINEL_PRECOS_JSON` | — | Preço por minuto em dólar, ex.: `{"groq":0.0007}` |
+
+  Depois de mudar, rode `./gerar.sh`.
+
 ## Backup e restauração
 
 - `./backup.sh` copia, de cada clínica, o banco (cópia consistente, sem parar o sistema), áudios,
@@ -80,6 +114,8 @@ Faz backup, baixa o código do fork, reconstrói a imagem e reinicia todas as cl
 | `nova-clinica.sh` | Cadastra clínica, sobe e cria a conta de administrador. |
 | `backup.sh` / `restaurar.sh` | Backup diário e restauração. |
 | `atualizar.sh` | Atualiza o código de todas as clínicas. |
+| `painel.sh` / `painel/` | Liga o painel do revendedor e o código dele. |
+| `.env` | Segredos do servidor (token interno e senha do painel). Fica só no servidor. |
 | `instalar-servidor.sh` | Preparação inicial do Ubuntu. |
 
 ## Responsabilidades (LGPD)

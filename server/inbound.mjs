@@ -128,6 +128,11 @@ export async function handleInboundMessage({ phone, name, text, waId, audio, sen
     try {
       Object.assign(meta, saveInboundAudio(audio.buffer, audio.mimetype), { inboundAudio: true });
       if (audio.seconds) meta.seconds = audio.seconds;
+      else {
+        // A API oficial não informa a duração: estima pelo tamanho (nota de voz Opus ≈ 2 KB/s).
+        meta.seconds = Math.max(1, Math.round(audio.buffer.length / 2000));
+        meta.secondsEstimated = true;
+      }
     } catch (err) {
       console.error('[inbound] falha ao salvar áudio:', err?.message || err);
     }

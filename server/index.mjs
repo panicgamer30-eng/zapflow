@@ -11,6 +11,7 @@ import {
   requireAuthMiddleware,
   registerAuthRoutes,
 } from './auth-security.mjs';
+import { registerSupportRoutes } from './suporte.mjs';
 import {
   callBYOK,
   getConsultAiStatus,
@@ -62,6 +63,8 @@ const captureTrackingBody = (req, _res, buffer) => {
 };
 app.use(express.json({ limit: '10mb', verify: captureTrackingBody }));
 registerAuthRoutes(app);
+// Relatório do painel do revendedor: autenticado por token próprio, antes do login de sessão.
+registerSupportRoutes(app, { getWhatsAppStatus });
 app.use(requireAuthMiddleware);
 
 const MEDIA_DIR = path.resolve(__dirname, '..', 'data', 'media');
