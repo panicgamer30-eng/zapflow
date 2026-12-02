@@ -1,0 +1,90 @@
+# Implantação em servidor na nuvem
+
+Um servidor só, várias clínicas. Cada clínica roda numa **instância separada**, com seu próprio
+banco, arquivos, WhatsApp e login. As clínicas não enxergam os dados umas das outras. O Caddy
+recebe os acessos, emite o certificado HTTPS de cada domínio (Let's Encrypt) e direciona para a
+instância certa.
+
+```
+internet ──► Caddy (80/443, HTTPS automático)
+               ├── crm.clinica-a.com.br ──► zf-clinica-a  (deploy/clinicas/clinica-a/)
+               └── crm.clinica-b.com.br ──► zf-clinica-b  (deploy/clinicas/clinica-b/)
+```
+
+## 1. Contratar o servidor
+
+- Ubuntu 24.04, com pelo menos **2 GB de RAM** e 40 GB de disco.
+- Cada clínica usa por volta de 60 MB de RAM parada (medido em teste); conte com picos maiores
+  quando houver IA, áudio e muitas conversas. Limite por instância: 768 MB.
+- Para cada clínica, crie no DNS um registro **A** do domínio (ex.: `crm.clinicacapilar.com.br`)
+  apontando para o IP do servidor, antes de cadastrá-la.
+
+## 2. Preparar o servidor (uma vez)
+
+Acesse por SSH como root:
+
+```bash
+git clone https://github.com/panicgamer30-eng/zapflow.git /opt/zapflow
+cd /opt/zapflow/deploy
+ACME_EMAIL=seu-email@seudominio.com.br ./instalar-servidor.sh
+```
+
+Instala Docker e firewall (libera só SSH, 80 e 443), liga atualizações de segurança automáticas,
+agenda o backup diário às 03:17 e constrói a imagem do ZapFlow.
+
+## 3. Cadastrar uma clínica
+
+```bash
+./nova-clinica.sh capilar-centro crm.clinicacapilar.com.br dona@clinicacapilar.com.br "Nome da Responsável"
+```
+
+O script sobe a instância, obtém o HTTPS e **já cria a conta de administrador** com uma senha
+provisória, mostrada só no terminal. Isso evita que outra pessoa abra o endereço primeiro e crie a
+conta. Entregue a senha à clínica por um canal seguro e peça para trocá-la no primeiro acesso.
+
+As instalações de clientes começam **sem dados de exemplo** (`ZAPFLOW_SEM_EXEMPLOS=1`).
+
+## Backup e restauração
+
+- `./backup.sh` copia, de cada clínica, o banco (cópia consistente, sem parar o sistema), áudios,
+  mídias, sessão do WhatsApp e a chave de criptografia. Guarda 14 dias em `deploy/backups/`.
+- **Copie os backups para fora do servidor** (outro provedor, um bucket ou seu computador). Se o
+  servidor for perdido, o backup dentro dele vai junto.
+- Os backups contêm dados de saúde e chaves: trate como confidenciais.
+- Para restaurar: `./restaurar.sh capilar-centro backups/capilar-centro/<arquivo>.tar.gz`.
+  A versão anterior fica guardada ao lado, com o sufixo `.antes-da-restauracao-…`.
+
+## Atualizar o sistema
+
+```bash
+./atualizar.sh
+```
+
+Faz backup, baixa o código do fork, reconstrói a imagem e reinicia todas as clínicas.
+
+## Comandos úteis
+
+| Para | Comando |
+|---|---|
+| Ver o estado de todas | `docker compose ps` |
+| Ver o log de uma clínica | `docker compose logs -f --tail 100 zf-capilar-centro` |
+| Reiniciar uma clínica | `docker compose restart zf-capilar-centro` |
+| Uso de memória | `docker stats --no-stream` |
+
+## Arquivos
+
+| Arquivo | O que faz |
+|---|---|
+| `clinicas.conf` | Lista de clínicas (identificador e domínio). Fica só no servidor. |
+| `gerar.sh` | Gera `docker-compose.yml` e `Caddyfile` a partir da lista e sobe tudo. |
+| `nova-clinica.sh` | Cadastra clínica, sobe e cria a conta de administrador. |
+| `backup.sh` / `restaurar.sh` | Backup diário e restauração. |
+| `atualizar.sh` | Atualiza o código de todas as clínicas. |
+| `instalar-servidor.sh` | Preparação inicial do Ubuntu. |
+
+## Responsabilidades (LGPD)
+
+Hospedando as clínicas, você atua como **operador** dos dados pessoais e de saúde dos pacientes;
+cada clínica é a **controladora**. Formalize isso em contrato com cada clínica (o que você guarda,
+onde, por quanto tempo, quem acessa e o que acontece ao fim do contrato), mantenha o servidor
+atualizado e os backups protegidos.

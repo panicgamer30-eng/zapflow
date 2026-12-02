@@ -9,7 +9,7 @@
 Atendimento, funil, Pix, agenda e agentes de IA no mesmo lugar, sem mensalidade.
 
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-22c55e?style=flat-square)](./LICENSE)
-[![Node 20+](https://img.shields.io/badge/node-20%2B-3b82f6?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+[![Node 22.13+](https://img.shields.io/badge/node-22.13%2B-3b82f6?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
 [![React 19](https://img.shields.io/badge/react-19-4f46e5?style=flat-square&logo=react&logoColor=white)](https://react.dev)
 [![WhatsApp](https://img.shields.io/badge/WhatsApp-QR%20%2B%20API%20oficial-25D366?style=flat-square&logo=whatsapp&logoColor=white)](#whatsapp)
 [![Open source](https://img.shields.io/badge/open%20source-0800-d8f852?style=flat-square)](#)
@@ -37,7 +37,9 @@ Ajustes feitos sobre o ZapFlow original para uso por clínicas no celular:
 - **Áudios do paciente transcritos:** notas de voz recebidas (QR Code e API oficial) aparecem no Inbox com player e transcrição aberta, e o texto segue para as respostas automáticas, a IA e a busca. Liga quando uma chave é salva em **Configurações → Conexões → Transcrição** (Groq, OpenAI, ElevenLabs ou Deepgram); sem provedor, o áudio é guardado e nada sai do servidor. Com a transcrição ligada, o áudio é enviado ao provedor escolhido (LGPD).
 - **Nicho "Clínica capilar · Tricoscopia":** em Agentes → Nichos, o botão **Usar este funil** renomeia as etapas para Primeiro contato → Avaliação agendada → Tricoscopia realizada → Protocolo proposto → Em tratamento → Retorno / manutenção (os leads existentes continuam nas mesmas colunas).
 
-> Para acessar pelo celular fora da rede da clínica, publique o ZapFlow num servidor com domínio e **HTTPS**.
+- **Servidor na nuvem para várias clínicas:** a pasta [`deploy/`](deploy/README.md) sobe uma instância isolada por clínica no mesmo servidor, com HTTPS automático, conta de administrador criada na hora, backup diário e restauração.
+
+> Para acessar pelo celular fora da rede da clínica, publique o ZapFlow num servidor com domínio e **HTTPS** (veja `deploy/`).
 
 ## 🚧 Pedágio
 
@@ -138,7 +140,7 @@ O financeiro separa valores recebidos, faturados, em aberto e despesas pagas. O 
 
 ## Requisitos
 
-- Node.js 20 ou superior.
+- Node.js 22.13 ou superior (o banco usa o módulo `node:sqlite`, que não existe no Node 20).
 - npm.
 - Para usar integrações externas, as credenciais e contas correspondentes configuradas em **Configurações → Conexões**.
 

@@ -1,0 +1,7 @@
+# Dados de clientes e arquivos gerados ficam só no servidor
+clinicas.conf
+clinicas/
+backups/
+docker-compose.yml
+Caddyfile
+*.tmp
