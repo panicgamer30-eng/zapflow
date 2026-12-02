@@ -959,6 +959,10 @@ export function registerSystemRoutes(app, deps) {
         if (!pix?.key) return res.json({ ok: false, error: 'Informe sua chave Pix antes de testar.' });
         return res.json({ ok: true, message: `Pix direto válido para ${pix.merchantName || 'ZAPFLOW'} (${pix.key}).` });
       }
+      if (groupId === 'transcricao') {
+        const { testTranscriptionProvider } = await import('./transcription.mjs');
+        return res.json(await testTranscriptionProvider(providerId));
+      }
       if (groupId === 'mcp') {
         return res.json({ ok: true, message: `Servidor MCP local ativo com ${deps.mcpToolsCount} ferramentas.` });
       }

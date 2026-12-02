@@ -3047,6 +3047,13 @@ html.sem-transicao *::after {
   color: var(--tinta-1);
 }
 
+.vp-note {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--tinta-3);
+}
+
 .vp-tr-body {
   margin-top: 6px;
   font-size: 12.5px;

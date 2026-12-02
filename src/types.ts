@@ -107,6 +107,10 @@ export interface ChatMessage {
     caption?: string;
     visionSummary?: string;
     transcription?: string;
+    inboundAudio?: boolean;
+    transcriptionError?: string;
+    transcriptionProvider?: string;
+    seconds?: number;
     voiceProvider?: string;
     pix?: {
       brCode: string;

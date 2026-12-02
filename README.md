@@ -34,6 +34,7 @@ Ajustes feitos sobre o ZapFlow original para uso por clínicas no celular:
 - **Funil deslizante:** uma etapa por tela, atalhos para pular entre etapas e seletor **Mover para…** em cada cartão (não depende de arrastar).
 - **Instalável como aplicativo:** manifesto web, ícones e modo tela cheia (Android: "Instalar app"; iPhone: Compartilhar → "Adicionar à Tela de Início").
 - **Ajustes de toque:** botões maiores, sem zoom automático do iOS nos campos e sem rolagem lateral.
+- **Áudios do paciente transcritos:** notas de voz recebidas (QR Code e API oficial) aparecem no Inbox com player e transcrição aberta, e o texto segue para as respostas automáticas, a IA e a busca. Liga quando uma chave é salva em **Configurações → Conexões → Transcrição** (Groq, OpenAI, ElevenLabs ou Deepgram); sem provedor, o áudio é guardado e nada sai do servidor. Com a transcrição ligada, o áudio é enviado ao provedor escolhido (LGPD).
 - **Nicho "Clínica capilar · Tricoscopia":** em Agentes → Nichos, o botão **Usar este funil** renomeia as etapas para Primeiro contato → Avaliação agendada → Tricoscopia realizada → Protocolo proposto → Em tratamento → Retorno / manutenção (os leads existentes continuam nas mesmas colunas).
 
 > Para acessar pelo celular fora da rede da clínica, publique o ZapFlow num servidor com domínio e **HTTPS**.

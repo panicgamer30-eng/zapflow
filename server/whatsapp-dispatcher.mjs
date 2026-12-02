@@ -173,6 +173,20 @@ export function getWhatsAppStatusUnified() {
   };
 }
 
+/** Baixa uma mídia recebida pela Cloud API (2 passos: id → URL assinada → bytes). */
+async function downloadMetaMedia(mediaId) {
+  const cfg = getDecryptedConnectionConfig('whatsapp', 'meta');
+  if (!cfg.token || !mediaId) return null;
+  const auth = { Authorization: `Bearer ${cfg.token}` };
+  const info = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(mediaId)}`, { headers: auth, signal: AbortSignal.timeout(20_000) });
+  if (!info.ok) throw new Error(`Meta media HTTP ${info.status}`);
+  const meta = await info.json();
+  if (!meta?.url) throw new Error('Meta não devolveu a URL da mídia.');
+  const file = await fetch(meta.url, { headers: auth, signal: AbortSignal.timeout(60_000) });
+  if (!file.ok) throw new Error(`Download da mídia HTTP ${file.status}`);
+  return { buffer: Buffer.from(await file.arrayBuffer()), mimetype: meta.mime_type || 'audio/ogg' };
+}
+
 export function registerWhatsAppWebhookRoutes(app, { onIncomingMessage }) {
   // Official Meta Cloud API Webhook Verification
   app.get('/api/whatsapp/webhook', (req, res) => {
@@ -208,10 +222,18 @@ export function registerWhatsAppWebhookRoutes(app, { onIncomingMessage }) {
             for (const msg of val.messages || []) {
               const from = cleanDigits(msg.from);
               const text = msg.text?.body || msg.button?.text || msg.interactive?.button_reply?.title || '';
-              if (!from || !text) continue;
+              let audio = null;
+              if (msg.type === 'audio' && msg.audio?.id) {
+                try {
+                  audio = await downloadMetaMedia(msg.audio.id);
+                } catch (err) {
+                  console.error('[meta] não consegui baixar o áudio:', err?.message || err);
+                }
+              }
+              if (!from || (!text && !audio)) continue;
               const contactName = contacts.find((c) => cleanDigits(c.wa_id) === from)?.profile?.name || from;
               if (typeof onIncomingMessage === 'function') {
-                await onIncomingMessage({ phone: from, name: contactName, text, provider: 'meta' });
+                await onIncomingMessage({ phone: from, name: contactName, text, audio, waId: msg.id, provider: 'meta' });
               }
             }
           }

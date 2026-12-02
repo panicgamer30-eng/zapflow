@@ -17,17 +17,23 @@ export function VoiceMessagePlayer({
   src,
   transcription,
   voiceLabel,
+  defaultOpen = false,
+  note,
 }: {
   src: string;
   transcription?: string;
   voiceLabel?: string;
+  /** Abre a transcrição já visível (usado nos áudios recebidos do paciente). */
+  defaultOpen?: boolean;
+  /** Aviso curto abaixo do player, ex.: por que não houve transcrição. */
+  note?: string;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
   const [current, setCurrent] = useState(0);
   const [rate, setRate] = useState(1);
-  const [showTranscript, setShowTranscript] = useState(false);
+  const [showTranscript, setShowTranscript] = useState(defaultOpen);
 
   useEffect(() => {
     const el = audioRef.current;
@@ -131,6 +137,7 @@ export function VoiceMessagePlayer({
           {showTranscript && <div className="vp-tr-body">{transcription}</div>}
         </div>
       )}
+      {note && <div className="vp-note">{note}</div>}
     </div>
   );
 }

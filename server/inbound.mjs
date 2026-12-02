@@ -3,6 +3,7 @@
 // (palavra-chave, boas-vindas, fora do horário) e, se nada bater, a IA.
 import { db, getSetting, setSetting, uid } from './db.mjs';
 import { processIncomingMessage } from './ai.mjs';
+import { saveInboundAudio, transcribeAudio } from './transcription.mjs';
 
 const FUSO = 'America/Sao_Paulo';
 
@@ -106,14 +107,42 @@ export function pickRuleReply({ text, name, isNew, lastAutoAt }) {
 
 const lastAuto = new Map(); // contactId -> timestamp da última automática de horário
 
+export const AUDIO_SEM_TRANSCRICAO = '🎤 Áudio recebido';
+
 /**
- * @param {{ phone: string, name?: string, text: string, waId?: string, send: (text: string) => Promise<any> }} input
+ * @param {{ phone: string, name?: string, text?: string, waId?: string,
+ *   audio?: { buffer: Buffer, mimetype?: string, seconds?: number },
+ *   send: (text: string) => Promise<any> }} input
  */
-export async function handleInboundMessage({ phone, name, text, waId, send }) {
+export async function handleInboundMessage({ phone, name, text, waId, audio, send }) {
   const clean = String(phone || '').replace(/\D/g, '');
-  const body = String(text || '').trim();
-  if (!clean || !body) return null;
+  let body = String(text || '').trim();
+  if (!clean || (!body && !audio?.buffer?.length)) return null;
   const now = new Date().toISOString();
+
+  // Áudio do paciente: guarda o arquivo e, se houver provedor ativo, transcreve.
+  // O texto transcrito vira o corpo da mensagem e segue para regras e IA.
+  const meta = waId ? { waId } : {};
+  let transcribed = Boolean(body);
+  if (audio?.buffer?.length) {
+    try {
+      Object.assign(meta, saveInboundAudio(audio.buffer, audio.mimetype), { inboundAudio: true });
+      if (audio.seconds) meta.seconds = audio.seconds;
+    } catch (err) {
+      console.error('[inbound] falha ao salvar áudio:', err?.message || err);
+    }
+    const tr = await transcribeAudio(audio.buffer, audio.mimetype);
+    if (tr.ok) {
+      meta.transcription = tr.text;
+      meta.transcriptionProvider = tr.provider;
+      body = tr.text;
+      transcribed = true;
+    } else {
+      meta.transcriptionError = tr.error;
+      body = AUDIO_SEM_TRANSCRICAO;
+      transcribed = false;
+    }
+  }
 
   let contact = db.prepare('SELECT * FROM contacts WHERE phone = ?').get(clean);
   const isNew = !contact;
@@ -129,9 +158,10 @@ export async function handleInboundMessage({ phone, name, text, waId, send }) {
 
   db.prepare(
     "INSERT INTO messages (id, contact_id, sender, agent_name, body, meta_json, created_at) VALUES (?, ?, 'client', NULL, ?, ?, ?)"
-  ).run(uid('msg'), contact.id, body, JSON.stringify(waId ? { waId } : {}), now);
+  ).run(uid('msg'), contact.id, body, JSON.stringify(meta), now);
 
-  const rule = pickRuleReply({ text: body, name: contact.name, isNew, lastAutoAt: lastAuto.get(contact.id) });
+  // Sem texto (áudio não transcrito), só boas-vindas/fora do horário podem responder; a IA não.
+  const rule = pickRuleReply({ text: transcribed ? body : '', name: contact.name, isNew, lastAutoAt: lastAuto.get(contact.id) });
   if (rule) {
     if (rule.kind === 'fora-do-horario') lastAuto.set(contact.id, Date.now());
     db.prepare(
@@ -144,7 +174,7 @@ export async function handleInboundMessage({ phone, name, text, waId, send }) {
 
   const cfg = getAutoReplyConfig();
   const aiCfg = getSetting('ai_config', {});
-  if (cfg.aiFallback && aiCfg.autoReply !== false) {
+  if (transcribed && cfg.aiFallback && aiCfg.autoReply !== false) {
     const reply = await processIncomingMessage(contact.id, body); // já salva a mensagem da IA
     if (reply?.replyText) await send(reply.replyText).catch(() => {});
     return { contactId: contact.id, rule, ai: Boolean(reply?.replyText) };

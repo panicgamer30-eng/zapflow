@@ -1841,11 +1841,24 @@ export default function App() {
                                     </a>
                                   </div>
                                 ) : m.meta?.audioUrl ? (
-                                  <VoiceMessagePlayer
-                                    src={m.meta.audioUrl}
-                                    transcription={m.meta.transcription || m.body}
-                                    voiceLabel={(m.agent_name || '').replace(/^Áudio\s*\(/i, '').replace(/\)$/, '')}
-                                  />
+                                  m.meta.inboundAudio ? (
+                                    <VoiceMessagePlayer
+                                      src={m.meta.audioUrl}
+                                      transcription={m.meta.transcription}
+                                      defaultOpen
+                                      note={
+                                        m.meta.transcription
+                                          ? undefined
+                                          : m.meta.transcriptionError || 'Sem transcrição. Ative um provedor em Configurações → Conexões → Transcrição.'
+                                      }
+                                    />
+                                  ) : (
+                                    <VoiceMessagePlayer
+                                      src={m.meta.audioUrl}
+                                      transcription={m.meta.transcription || m.body}
+                                      voiceLabel={(m.agent_name || '').replace(/^Áudio\s*\(/i, '').replace(/\)$/, '')}
+                                    />
+                                  )
                                 ) : m.meta?.pix ? (
                                   <div>
                                     <strong>Cobrança Pix · R$ {Number(m.meta.pix.amount || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>
