@@ -37,6 +37,7 @@ Ajustes feitos sobre o ZapFlow original para uso por clínicas no celular:
 - **Áudios do paciente transcritos:** notas de voz recebidas (QR Code e API oficial) aparecem no Inbox com player e transcrição aberta, e o texto segue para as respostas automáticas, a IA e a busca. Liga quando uma chave é salva em **Configurações → Conexões → Transcrição** (Groq, OpenAI, ElevenLabs ou Deepgram); sem provedor, o áudio é guardado e nada sai do servidor. Com a transcrição ligada, o áudio é enviado ao provedor escolhido (LGPD).
 - **Nicho "Clínica capilar · Tricoscopia":** em Agentes → Nichos, o botão **Usar este funil** renomeia as etapas para Primeiro contato → Avaliação agendada → Tricoscopia realizada → Protocolo proposto → Em tratamento → Retorno / manutenção (os leads existentes continuam nas mesmas colunas).
 
+- **Perfis de usuário:** administrador da clínica, recepção e suporte técnico, com bloqueio no servidor. Tela **Usuários** para criar, desativar e redefinir senhas, senha provisória com troca obrigatória, **Minha conta** para trocar a senha, acesso temporário do suporte aos dados de pacientes liberado pela clínica e histórico de acessos.
 - **Servidor na nuvem para várias clínicas:** a pasta [`deploy/`](deploy/README.md) sobe uma instância isolada por clínica no mesmo servidor, com HTTPS automático, conta de administrador criada na hora, backup diário e restauração.
 
 > Para acessar pelo celular fora da rede da clínica, publique o ZapFlow num servidor com domínio e **HTTPS** (veja `deploy/`).

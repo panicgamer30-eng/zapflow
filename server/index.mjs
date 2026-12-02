@@ -12,6 +12,8 @@ import {
   registerAuthRoutes,
 } from './auth-security.mjs';
 import { registerSupportRoutes } from './suporte.mjs';
+import { filtrarBootstrap } from './permissoes.mjs';
+import { registerUserRoutes } from './usuarios.mjs';
 import {
   callBYOK,
   getConsultAiStatus,
@@ -66,6 +68,7 @@ registerAuthRoutes(app);
 // Relatório do painel do revendedor: autenticado por token próprio, antes do login de sessão.
 registerSupportRoutes(app, { getWhatsAppStatus });
 app.use(requireAuthMiddleware);
+registerUserRoutes(app);
 
 const MEDIA_DIR = path.resolve(__dirname, '..', 'data', 'media');
 fs.mkdirSync(MEDIA_DIR, { recursive: true });
@@ -277,7 +280,8 @@ app.get('/api/bootstrap', async (req, res) => {
     googleCalendarStatus: googleCalendar,
   });
 
-  res.json({
+  const perfil = req.authType === 'bearer' ? 'admin' : req.authUser?.role;
+  res.json(filtrarBootstrap({
     contacts,
     agents,
     importedAgentSkills,
@@ -312,7 +316,7 @@ app.get('/api/bootstrap', async (req, res) => {
     systemConfig: readSystemConfig(),
     workspace: getSetting('workspace_profile', {}),
     mcp: { endpoint: `http://127.0.0.1:${PORT}/mcp`, token: getSetting('mcp_token', ''), toolsCount: MCP_TOOLS.length },
-  });
+  }, perfil));
 });
 
 // --- Voice & Audio (Built-in Neural PT-BR + ElevenLabs / OpenAI / Optional VoiceStudio) ---

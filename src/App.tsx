@@ -61,6 +61,7 @@ import {
   Wallet,
   Wrench,
   X,
+  UserCog,
 } from 'lucide-react';
 import type { AgentSkillItem, BootstrapData, ChatMessage, Contact, OrderItem } from './types';
 import { WorkflowCanvas } from './components/WorkflowCanvas';
@@ -84,6 +85,9 @@ import { PedagioModule } from './components/PedagioModule';
 import { AutoReplyPanel } from './components/AutoReplyPanel';
 import { TextoWhatsapp, Selo, EtiquetaAutomatica, EtiquetaIa, rotuloDia, mesmoDia, hora as horaWa } from './components/WhatsAppChat';
 import { AuthGate, type AuthUser } from './components/AuthGate';
+import { UsuariosModule } from './components/UsuariosModule';
+import { MinhaConta } from './components/MinhaConta';
+import { NOME_PERFIL, abasDoPerfil, podeAba, podeConsulta, type AcessoSuporte } from './lib/perfis';
 import {
   openDailyCloseExecutiveReport,
   openDashboardExecutiveReport,
@@ -100,7 +104,7 @@ import {
   WeekPillBars,
 } from './components/BentoWidgets';
 
-type NavTab = 'dashboard' | 'inbox' | 'kanban' | 'proposals' | 'customers' | 'tracking' | 'cash' | 'workflow' | 'agents' | 'operations' | 'catalog' | 'meetings' | 'connections' | 'pedagio';
+type NavTab = 'dashboard' | 'inbox' | 'kanban' | 'proposals' | 'customers' | 'tracking' | 'cash' | 'workflow' | 'agents' | 'operations' | 'catalog' | 'meetings' | 'connections' | 'pedagio' | 'usuarios';
 type AgentsSubTab = 'consulta' | 'mapa' | 'biblioteca' | 'conectadas' | 'agentes' | 'skills';
 type ConnSubTab = 'wa' | 'voice' | 'ai' | 'mcp';
 type CashSubTab = 'visao' | 'pix' | 'custos' | 'estoque' | 'previa';
@@ -120,6 +124,7 @@ const NAV_TABS: NavTab[] = [
   'meetings',
   'connections',
   'pedagio',
+  'usuarios',
 ];
 const AGENTS_SUBS: AgentsSubTab[] = ['consulta', 'mapa', 'biblioteca', 'conectadas', 'agentes', 'skills'];
 const CONN_SUBS: ConnSubTab[] = ['wa', 'voice', 'ai', 'mcp'];
@@ -175,6 +180,7 @@ const SCREEN_META: Record<NavTab, { overline: string; title: string; subtitle: s
   meetings: { overline: 'Compromissos', title: 'Agenda', subtitle: '' },
   connections: { overline: 'Sistema', title: 'Configurações', subtitle: '' },
   pedagio: { overline: 'Comunidade', title: 'Pedágio', subtitle: '' },
+  usuarios: { overline: 'Equipe', title: 'Usuários', subtitle: '' },
 };
 
 export default function App() {
@@ -199,6 +205,26 @@ export default function App() {
   const [authChecked, setAuthChecked] = useState(false);
   const [authInitialized, setAuthInitialized] = useState(true);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  // Perfil do usuário logado: o que ele vê no menu. Quem bloqueia de verdade é o servidor.
+  const [sessao, setSessao] = useState<{ trocarSenha: boolean; acessoSuporte: AcessoSuporte | null }>({ trocarSenha: false, acessoSuporte: null });
+  const [showConta, setShowConta] = useState(false);
+  const perfil = authUser?.role || '';
+  const pode = (aba: string) => podeAba(perfil, sessao.acessoSuporte, aba);
+  const podeConsultar = podeConsulta(perfil, sessao.acessoSuporte);
+  const atualizarSessao = async () => {
+    try {
+      const st = await (await fetch('/api/auth/status')).json();
+      if (st?.authenticated) setSessao({ trocarSenha: Boolean(st.user?.trocarSenha), acessoSuporte: st.acessoSuporte || null });
+    } catch {}
+  };
+  useEffect(() => {
+    if (!authUser) return;
+    // Aba fora do perfil (ex.: link antigo ou acesso do suporte que expirou): vai para a primeira permitida.
+    if (!pode(tab)) {
+      const abas = abasDoPerfil(perfil, sessao.acessoSuporte);
+      setTab((abas === '*' ? 'dashboard' : abas[0]) as NavTab);
+    }
+  }, [authUser, sessao.acessoSuporte, tab]);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingStart, setOnboardingStart] = useState<'perfil' | 'whatsapp'>('perfil');
   const [data, setData] = useState<BootstrapData | null>(null);
@@ -297,6 +323,10 @@ export default function App() {
 
   // Organização limpa: sub-abas e formulários sob demanda
   const [agentsSubTab, setAgentsSubTab] = useState<AgentsSubTab>(initialNav.agentsSubTab);
+  // A Consulta lê dados de pacientes: sem permissão, a aba de agentes abre na lista de agentes.
+  useEffect(() => {
+    if (tab === 'agents' && agentsSubTab === 'consulta' && !podeConsulta(authUser?.role || '', sessao.acessoSuporte)) setAgentsSubTab('agentes');
+  }, [tab, agentsSubTab, authUser, sessao.acessoSuporte]);
   const [apiNicheFilter, setApiNicheFilter] = useState<string>('todos');
   const [apiSearch, setApiSearch] = useState('');
   const [apiCategory, setApiCategory] = useState('Todas');
@@ -343,13 +373,15 @@ export default function App() {
   const togglePanel = (key: string) => setOpenPanels((prev) => ({ ...prev, [key]: !prev[key] }));
 
   // Atalhos rápidos configuráveis pelo usuário no rodapé da Sidebar
-  const ALL_QUICK_ACTIONS = [
-    { id: 'order', label: 'Novo pedido' },
-    { id: 'contact', label: 'Novo contato' },
-    { id: 'meeting', label: 'Nova reunião' },
-    { id: 'pix', label: 'Pix & Caixa' },
-    { id: 'api', label: 'Conectar API' },
+  const ALL_QUICK_ACTIONS_TODAS = [
+    { id: 'order', label: 'Novo pedido', aba: 'kanban' },
+    { id: 'contact', label: 'Novo contato', aba: 'inbox' },
+    { id: 'meeting', label: 'Nova reunião', aba: 'meetings' },
+    { id: 'pix', label: 'Pix & Caixa', aba: 'cash' },
+    { id: 'api', label: 'Conectar API', aba: 'agents' },
   ];
+  // Só os atalhos das telas que o perfil pode abrir
+  const ALL_QUICK_ACTIONS = ALL_QUICK_ACTIONS_TODAS.filter((qa) => pode(qa.aba));
   const [quickActionIds, setQuickActionIds] = useState<string[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('zapflow-quick-actions') || '[]');
@@ -622,6 +654,7 @@ export default function App() {
       setSelectedContactId(json.contacts[0].id);
       setMeetContactId(json.contacts[0].id);
     }
+    atualizarSessao();
   };
 
   useEffect(() => {
@@ -651,6 +684,7 @@ export default function App() {
         if (!active) return;
         setAuthInitialized(Boolean(st.initialized));
         setAuthUser(st.authenticated ? st.user : null);
+        if (st.authenticated) setSessao({ trocarSenha: Boolean(st.user?.trocarSenha), acessoSuporte: st.acessoSuporte || null });
       } catch {
         if (active) setAuthUser(null);
       } finally {
@@ -878,6 +912,7 @@ export default function App() {
         onAuthenticated={(u, opts) => {
           setAuthInitialized(true);
           setAuthUser(u);
+          atualizarSessao();
           // Primeira instalação: segue direto para o onboarding (WhatsApp → IA → Pix).
           if (opts?.firstSetup) {
             setOnboardingStart('whatsapp');
@@ -964,6 +999,7 @@ export default function App() {
           </div>
 
           <nav className="nav-list" aria-label="Menu principal">
+            {pode('dashboard') && (
             <button
               className={`nav-item ${tab === 'dashboard' ? 'active' : ''}`}
               type="button"
@@ -975,7 +1011,9 @@ export default function App() {
                 {!sidebarMini && 'Dashboard'}
               </span>
             </button>
+            )}
 
+            {pode('inbox') && (
             <button
               className={`nav-item ${tab === 'inbox' ? 'active' : ''}`}
               type="button"
@@ -1000,7 +1038,9 @@ export default function App() {
                 <span className="nav-badge-dot">{data.unifiedMetrics?.sidebar.inboxAwaiting}</span>
               )}
             </button>
+            )}
 
+            {pode('kanban') && (
             <button
               className={`nav-item ${tab === 'kanban' ? 'active' : ''}`}
               type="button"
@@ -1017,7 +1057,9 @@ export default function App() {
                 </span>
               )}
             </button>
+            )}
 
+            {pode('proposals') && (
             <button
               className={`nav-item ${tab === 'proposals' ? 'active' : ''}`}
               type="button"
@@ -1030,7 +1072,9 @@ export default function App() {
               </span>
               {!sidebarMini && <span className="nav-count">{data.unifiedMetrics?.sidebar.proposals ?? data.proposals.length}</span>}
             </button>
+            )}
 
+            {pode('customers') && (
             <button
               className={`nav-item ${tab === 'customers' ? 'active' : ''}`}
               type="button"
@@ -1043,7 +1087,9 @@ export default function App() {
               </span>
               {!sidebarMini && <span className="nav-count">{data.unifiedMetrics?.sidebar.customers ?? data.contacts.length}</span>}
             </button>
+            )}
 
+            {pode('tracking') && (
             <button
               className={`nav-item ${tab === 'tracking' ? 'active' : ''}`}
               type="button"
@@ -1055,7 +1101,9 @@ export default function App() {
                 {!sidebarMini && 'Rastreamento'}
               </span>
             </button>
+            )}
 
+            {pode('meetings') && (
             <button
               className={`nav-item ${tab === 'meetings' ? 'active' : ''}`}
               type="button"
@@ -1080,7 +1128,9 @@ export default function App() {
                 </span>
               )}
             </button>
+            )}
 
+            {pode('cash') && (
             <button
               className={`nav-item ${tab === 'cash' ? 'active' : ''}`}
               type="button"
@@ -1100,7 +1150,9 @@ export default function App() {
                 <span className="nav-badge-dot">{data.unifiedMetrics?.sidebar.financeAlerts ?? data.dailyClose.lowStock.length}</span>
               )}
             </button>
+            )}
 
+            {pode('catalog') && (
             <button
               className={`nav-item ${tab === 'catalog' ? 'active' : ''}`}
               type="button"
@@ -1113,11 +1165,13 @@ export default function App() {
               </span>
               {!sidebarMini && <span className="nav-count">{data.unifiedMetrics?.sidebar.catalog ?? data.products.length}</span>}
             </button>
+            )}
           </nav>
 
           <div className="sb-divider" aria-hidden />
 
           <div className="sb-rail" aria-label="Serviços">
+            {pode('agents') && podeConsultar && (
             <button
               className={`sb-rail-item ${tab === 'agents' && agentsSubTab === 'consulta' ? 'active' : ''}`}
               type="button"
@@ -1133,7 +1187,9 @@ export default function App() {
               </span>
               {!sidebarMini && <span className="sb-rail-label">Consulta</span>}
             </button>
+            )}
 
+            {pode('agents') && (
             <button
               className={`sb-rail-item ${tab === 'agents' && (agentsSubTab === 'agentes' || agentsSubTab === 'skills') ? 'active' : ''}`}
               type="button"
@@ -1146,7 +1202,9 @@ export default function App() {
               <span className="sb-rail-ico"><Bot size={16} strokeWidth={1.75} /></span>
               {!sidebarMini && <span className="sb-rail-label">Agentes</span>}
             </button>
+            )}
 
+            {pode('operations') && (
             <button
               className={`sb-rail-item ${tab === 'operations' ? 'active' : ''}`}
               type="button"
@@ -1158,7 +1216,9 @@ export default function App() {
               <span className="sb-rail-ico"><Layers size={16} strokeWidth={1.75} /></span>
               {!sidebarMini && <span className="sb-rail-label">Sua Operação</span>}
             </button>
+            )}
 
+            {pode('connections') && (
             <button
               className={`sb-rail-item ${tab === 'connections' ? 'active' : ''}`}
               type="button"
@@ -1172,7 +1232,23 @@ export default function App() {
               </span>
               {!sidebarMini && <span className="sb-rail-label">Configurações</span>}
             </button>
+            )}
 
+            {perfil === 'admin' && (
+            <button
+              className={`sb-rail-item ${tab === 'usuarios' ? 'active' : ''}`}
+              type="button"
+              title="Usuários e perfis de acesso"
+              onClick={() => setTab('usuarios')}
+            >
+              <span className="sb-rail-ico">
+                <UserCog size={16} strokeWidth={1.75} />
+              </span>
+              {!sidebarMini && <span className="sb-rail-label">Usuários</span>}
+            </button>
+            )}
+
+            {perfil === 'admin' && (
             <button
               className={`sb-rail-item ${tab === 'pedagio' ? 'active' : ''}`}
               type="button"
@@ -1193,11 +1269,13 @@ export default function App() {
               </span>
               {!sidebarMini && <span className="sb-rail-label">Pedágio</span>}
             </button>
+            )}
           </div>
 
           <div className="sb-divider" aria-hidden />
 
           <div className={`sb-tools ${sidebarMini ? 'mini' : ''}`} aria-label="Ferramentas">
+            {pode('workflow') && (
             <button
               className={`sb-tool ${tab === 'workflow' ? 'active' : ''}`}
               type="button"
@@ -1207,6 +1285,8 @@ export default function App() {
             >
               <GitBranch size={16} strokeWidth={1.75} />
             </button>
+            )}
+            {pode('agents') && podeConsultar && (
             <button
               className={`sb-tool ${tab === 'agents' ? 'active' : ''}`}
               type="button"
@@ -1219,6 +1299,7 @@ export default function App() {
             >
               <Sparkles size={16} strokeWidth={1.75} />
             </button>
+            )}
             <button
               className="sb-tool"
               type="button"
@@ -1269,15 +1350,17 @@ export default function App() {
               )}
             </div>
           ) : (
+            ALL_QUICK_ACTIONS.length > 0 && (
             <button
               className="sb-mini-cta"
               type="button"
-              title="Novo pedido"
-              aria-label="Novo pedido"
-              onClick={() => runQuickAction(quickActionIds[0] || 'order')}
+              title={ALL_QUICK_ACTIONS.find((q) => quickActionIds.includes(q.id))?.label || ALL_QUICK_ACTIONS[0].label}
+              aria-label="Atalho rápido"
+              onClick={() => runQuickAction(ALL_QUICK_ACTIONS.find((q) => quickActionIds.includes(q.id))?.id || ALL_QUICK_ACTIONS[0].id)}
             >
               <Plus size={18} strokeWidth={1.75} />
             </button>
+            )
           )}
         </aside>
       </div>
@@ -1314,6 +1397,7 @@ export default function App() {
           </div>
 
           <div className="moldura-acoes">
+            {perfil === 'admin' && (
             <button
               className="topbar-circle-btn"
               type="button"
@@ -1327,9 +1411,12 @@ export default function App() {
             >
               <Printer size={15} />
             </button>
+            )}
+            {pode('agents') && (
             <button className="topbar-circle-btn" type="button" onClick={() => setTab('agents')} title={`${data.customTools.length} APIs conectadas`} aria-label="APIs">
               <Globe size={16} />
             </button>
+            )}
             <button className="topbar-circle-btn" type="button" onClick={loadBootstrap} title="Atualizar" aria-label="Atualizar">
               <RefreshCw size={15} />
             </button>
@@ -1339,33 +1426,21 @@ export default function App() {
             <button
               className="topbar-profile-btn"
               type="button"
-              onClick={() => {
-                setSystemSubTab('configuracoes');
-                setTab('connections');
-              }}
-              title={`${data.systemConfig?.operatorName || 'Perfil'} — Conta e preferências`}
-              aria-label="Abrir perfil e configurações da conta"
+              onClick={() => setShowConta(true)}
+              title={`${authUser.name} · ${NOME_PERFIL[perfil] || perfil} — Minha conta`}
+              aria-label="Minha conta e senha"
             >
-              {data.systemConfig?.operatorAvatar ? (
-                <img
-                  src={data.systemConfig.operatorAvatar}
-                  alt={data.systemConfig.operatorName || 'Perfil'}
-                  width={30}
-                  height={30}
-                  className="topbar-profile-img"
-                />
-              ) : (
-                <span className="topbar-profile-initials">
-                  {(data.systemConfig?.operatorName || 'ZF')
-                    .trim()
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((p) => p[0] || '')
-                    .join('')
-                    .toUpperCase() || 'ZF'}
-                </span>
-              )}
+              <span className="topbar-profile-initials">
+                {(authUser.name || 'ZF')
+                  .trim()
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((p) => p[0] || '')
+                  .join('')
+                  .toUpperCase() || 'ZF'}
+              </span>
             </button>
+            {pode('kanban') && (
             <button
               className="btn btn-acao"
               type="button"
@@ -1377,8 +1452,24 @@ export default function App() {
             >
               <Plus size={15} /> Novo pedido
             </button>
+            )}
           </div>
         </header>
+
+        {perfil === 'suporte' && (
+          <div className={`perfil-faixa ${sessao.acessoSuporte?.ativo ? 'liberado' : ''}`} role="status">
+            {sessao.acessoSuporte?.ativo
+              ? `Suporte técnico com acesso aos dados de pacientes até ${new Date(sessao.acessoSuporte.ate || '').toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}, liberado pela clínica. Tudo fica registrado.`
+              : 'Perfil de suporte técnico: configurações e conexões, sem acesso a conversas e pacientes. Se precisar investigar um atendimento, peça ao administrador da clínica para liberar por algumas horas em Usuários.'}
+          </div>
+        )}
+        {perfil === 'admin' && sessao.acessoSuporte?.ativo && (
+          <div className="perfil-faixa aviso" role="status">
+            O suporte técnico está com acesso aos dados de pacientes até{' '}
+            {new Date(sessao.acessoSuporte.ate || '').toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.{' '}
+            <button type="button" className="perfil-faixa-link" onClick={() => setTab('usuarios')}>Gerenciar</button>
+          </div>
+        )}
 
         {/* TELA 0: DASHBOARD — Fonte única unificada com o Financeiro 3.0 */}
         {tab === 'dashboard' && (() => {
@@ -3096,6 +3187,28 @@ export default function App() {
         )}
 
         {tab === 'pedagio' && <PedagioModule />}
+        {tab === 'usuarios' && perfil === 'admin' && (
+          <UsuariosModule
+            meuId={authUser.id}
+            toast={showToast}
+            onAcessoSuporte={(a) => setSessao((s) => ({ ...s, acessoSuporte: a }))}
+          />
+        )}
+        {(showConta || sessao.trocarSenha) && (
+          <MinhaConta
+            nome={authUser.name}
+            email={authUser.email}
+            perfil={NOME_PERFIL[perfil] || perfil}
+            obrigatorio={sessao.trocarSenha}
+            onClose={() => setShowConta(false)}
+            onSenhaTrocada={() => {
+              setSessao((s) => ({ ...s, trocarSenha: false }));
+              setShowConta(false);
+            }}
+            onSair={handleLogout}
+            toast={showToast}
+          />
+        )}
         {showAutoReply && <AutoReplyPanel onClose={() => setShowAutoReply(false)} onToast={showToast} />}
 
         {tab === 'tracking' && (

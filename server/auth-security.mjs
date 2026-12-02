@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { db, getSetting, setSetting, uid } from './db.mjs';
+import { PERFIS, acessoSuporte, areaDaRota, podeAcessar } from './permissoes.mjs';
 
 const SESSION_COOKIE = 'zapflow_sid';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
@@ -40,6 +41,14 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_auth_sessions_token ON auth_sessions(token_hash);
   CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(user_id);
 `);
+
+// Perfis de usuário: colunas novas em instalações antigas (ativo e troca de senha obrigatória).
+for (const ddl of [
+  'ALTER TABLE auth_users ADD COLUMN ativo INTEGER NOT NULL DEFAULT 1',
+  'ALTER TABLE auth_users ADD COLUMN trocar_senha INTEGER NOT NULL DEFAULT 0',
+]) {
+  try { db.exec(ddl); } catch { /* coluna já existe */ }
+}
 
 function sha256(input) {
   return crypto.createHash('sha256').update(String(input)).digest('hex');
@@ -117,7 +126,7 @@ function clearSessionCookie(req, res) {
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 
-function logAudit(event, req, email = null, detail = null) {
+export function logAudit(event, req, email = null, detail = null) {
   try {
     db.prepare(
       'INSERT INTO auth_audit_log (id, event, email, ip, user_agent, detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
@@ -163,10 +172,10 @@ export function getSessionUser(req) {
   const nowIso = new Date().toISOString();
   const row = db
     .prepare(
-      `SELECT s.id as session_id, s.expires_at, u.id, u.name, u.email, u.role
+      `SELECT s.id as session_id, s.expires_at, u.id, u.name, u.email, u.role, u.trocar_senha
        FROM auth_sessions s
        JOIN auth_users u ON u.id = s.user_id
-       WHERE s.token_hash = ? AND s.expires_at > ?`
+       WHERE s.token_hash = ? AND s.expires_at > ? AND u.ativo = 1`
     )
     .get(tokenHash, nowIso);
   if (!row) return null;
@@ -176,6 +185,7 @@ export function getSessionUser(req) {
     name: row.name,
     email: row.email,
     role: row.role,
+    trocarSenha: Boolean(row.trocar_senha),
     sessionId: row.session_id,
   };
 }
@@ -349,6 +359,15 @@ export function requireAuthMiddleware(req, res, next) {
       }
     }
 
+    // 4) Perfil: cada perfil só acessa as áreas dele (ver permissoes.mjs)
+    if (!podeAcessar(user.role, req.method, req.path)) {
+      return res.status(403).json({
+        error: 'Seu perfil de usuário não tem acesso a esta área. Fale com o administrador da clínica.',
+        code: 'FORBIDDEN_ROLE',
+        area: areaDaRota(req.method, req.path),
+      });
+    }
+
     req.authUser = user;
     req.authType = 'session';
     return next();
@@ -374,7 +393,10 @@ export function registerAuthRoutes(app) {
     res.json({
       initialized,
       authenticated: Boolean(user),
-      user: user ? { id: user.id, name: user.name, email: user.email, role: user.role } : null,
+      user: user
+        ? { id: user.id, name: user.name, email: user.email, role: user.role, perfil: PERFIS[user.role]?.nome || user.role, trocarSenha: user.trocarSenha }
+        : null,
+      acessoSuporte: user ? acessoSuporte() : null,
       security: {
         https: isHttpsRequest(req),
         sessionsCount,
@@ -455,12 +477,16 @@ export function registerAuthRoutes(app) {
       logAudit('login_fail', req, email, 'Credenciais inválidas');
       return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
     }
+    if (!user.ativo) {
+      logAudit('login_fail', req, email, 'Usuário desativado');
+      return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+    }
     const token = createSession(user.id, req);
     setSessionCookie(req, res, token);
     logAudit('login_ok', req, user.email, 'Login realizado');
     return res.json({
       ok: true,
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      user: { id: user.id, name: user.name, email: user.email, role: user.role, trocarSenha: Boolean(user.trocar_senha) },
     });
   });
 
@@ -475,8 +501,21 @@ export function registerAuthRoutes(app) {
     return res.json({ ok: true });
   });
 
+  // As rotas abaixo ficam antes do middleware de login: resolvem a sessão aqui mesmo.
+  const sessaoDe = (req, res, { escrita = false } = {}) => {
+    const me = req.authUser || getSessionUser(req);
+    if (!me) { res.status(401).json({ error: 'Não autenticado.' }); return null; }
+    if (escrita && req.headers.origin && !isAllowedOrigin(req.headers.origin, req)) {
+      logAudit('csrf_blocked', req, me.email, `Origem rejeitada: ${req.headers.origin}`);
+      res.status(403).json({ error: 'Origem da requisição bloqueada por proteção CSRF.' });
+      return null;
+    }
+    req.authUser = me;
+    return me;
+  };
+
   app.post('/api/auth/logout-all', (req, res) => {
-    if (!req.authUser) return res.status(401).json({ error: 'Não autenticado.' });
+    if (!sessaoDe(req, res, { escrita: true })) return;
     db.prepare('DELETE FROM auth_sessions WHERE user_id = ?').run(req.authUser.id);
     clearSessionCookie(req, res);
     logAudit('logout_all', req, req.authUser.email, 'Todas as sessões encerradas');
@@ -484,7 +523,7 @@ export function registerAuthRoutes(app) {
   });
 
   app.post('/api/auth/change-password', authRateLimiter, (req, res) => {
-    if (!req.authUser) return res.status(401).json({ error: 'Não autenticado.' });
+    if (!sessaoDe(req, res, { escrita: true })) return;
     const currentPassword = String(req.body?.currentPassword || '');
     const newPassword = String(req.body?.newPassword || '');
     const user = db.prepare('SELECT * FROM auth_users WHERE id = ?').get(req.authUser.id);
@@ -494,7 +533,10 @@ export function registerAuthRoutes(app) {
     const pwdErr = validatePasswordStrength(newPassword);
     if (pwdErr) return res.status(400).json({ error: pwdErr });
 
-    db.prepare('UPDATE auth_users SET password_hash = ?, updated_at = ? WHERE id = ?').run(
+    if (verifyPassword(newPassword, user.password_hash)) {
+      return res.status(400).json({ error: 'A nova senha precisa ser diferente da atual.' });
+    }
+    db.prepare('UPDATE auth_users SET password_hash = ?, trocar_senha = 0, updated_at = ? WHERE id = ?').run(
       hashPassword(newPassword),
       new Date().toISOString(),
       user.id
@@ -506,7 +548,9 @@ export function registerAuthRoutes(app) {
   });
 
   app.get('/api/auth/audit', (req, res) => {
-    if (!req.authUser) return res.status(401).json({ error: 'Não autenticado.' });
+    const me = sessaoDe(req, res);
+    if (!me) return;
+    if (me.role !== 'admin') return res.status(403).json({ error: 'Só o administrador da clínica vê o histórico de acessos.' });
     const items = db
       .prepare('SELECT id, event, email, ip, detail, created_at FROM auth_audit_log ORDER BY created_at DESC LIMIT 30')
       .all();

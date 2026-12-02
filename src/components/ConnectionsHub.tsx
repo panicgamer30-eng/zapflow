@@ -1022,14 +1022,19 @@ export function ConnectionsHub({
                     <p className="mono">{data.mcp.token}</p>
                   </div>
                   <div className="sys-detail-actions">
-                    <button type="button" className="btn" onClick={() => copyText(data.mcp.token, 'Token MCP')}>
+                    <button type="button" className="btn" onClick={() => (data.mcp.token ? copyText(data.mcp.token, 'Token MCP') : onToast('Só o administrador da clínica vê o token MCP.'))}>
                       <Copy size={14} /> Copiar token
                     </button>
                     <button
                       type="button"
                       className="btn"
                       onClick={async () => {
-                        await fetch('/api/mcp/rotate-token', { method: 'POST' });
+                        const r = await fetch('/api/mcp/rotate-token', { method: 'POST' });
+                        if (!r.ok) {
+                          const o = await r.json().catch(() => ({}));
+                          onToast(o.error || 'Sem permissão para trocar o token.');
+                          return;
+                        }
                         await refreshBootstrap();
                         onToast('Token MCP rotacionado');
                       }}

@@ -12556,7 +12556,6 @@ html[data-theme='dark'] .zf-composer {
   .sidebar-quick-bar,
   .sidebar-shortcuts,
   .sb-divider,
-  .sb-rail,
   .sb-footer,
   .sb-shortcuts,
   .sb-tools {
@@ -18251,3 +18250,86 @@ html[data-theme='dark'] .auth-error {
   }
   .kb-move-row .kb-move-select { flex: 1; min-height: 40px; }
 }
+
+/* ============================================================================
+   PERFIS DE USUÁRIO — tela Usuários, Minha conta e faixa do suporte
+   ============================================================================ */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.perfil-faixa { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--linha); background: var(--superficie); color: var(--tinta-2); font-size: 13.5px; line-height: 1.45; }
+.perfil-faixa.liberado { background: var(--acao-suave, #e4efe7); color: var(--tinta-1); border-color: transparent; }
+.perfil-faixa.aviso { background: #fff4e0; color: #6b4400; border-color: transparent; }
+.perfil-faixa-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: inherit; text-decoration: underline; cursor: pointer; }
+
+.usr-wrap { display: flex; flex-direction: column; gap: 16px; }
+.usr-tit { display: inline-flex; align-items: center; gap: 8px; }
+.usr-lista { display: flex; flex-direction: column; }
+.usr-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 0; border-top: 1px solid var(--linha); }
+.usr-item:first-child { border-top: 0; }
+.usr-item.inativo { opacity: 0.6; }
+.usr-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.usr-id strong { font-size: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.usr-id span { color: var(--tinta-2); font-size: 13.5px; overflow-wrap: anywhere; }
+.usr-id small { color: var(--tinta-3); font-size: 12.5px; }
+.usr-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.usr-acoes .select { min-height: 40px; width: auto; }
+.usr-duas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.usr-form { display: flex; flex-direction: column; gap: 6px; }
+.usr-form .btn { margin-top: 8px; align-self: flex-start; }
+.usr-desc { color: var(--tinta-2); font-size: 13.5px; margin: 4px 0 8px; line-height: 1.5; }
+.usr-forte { font-weight: 700; margin: 4px 0 10px; }
+.usr-linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.usr-linha .select { width: auto; min-height: 40px; }
+.usr-hist { display: flex; flex-direction: column; max-height: 360px; overflow-y: auto; }
+.usr-hist-item { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-top: 1px dashed var(--linha); font-size: 13.5px; color: var(--tinta-2); }
+.usr-hist-item:first-child { border-top: 0; }
+.usr-hist-item strong { color: var(--tinta-1); font-weight: 600; overflow-wrap: anywhere; }
+.usr-senha { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; border-color: var(--acao); }
+.usr-senha p { margin: 4px 0 0; color: var(--tinta-2); font-size: 13.5px; max-width: 46em; }
+.usr-senha-cod { font-family: var(--fonte-mono); font-size: 18px; letter-spacing: 0.04em; padding: 8px 12px; border-radius: 10px; background: var(--rebaixo); user-select: all; }
+.usr-senha-acoes { display: flex; gap: 8px; }
+
+.zf-modal-fundo { position: fixed; inset: 0; z-index: 120; background: rgb(17 19 24 / 45%); display: grid; place-items: center; padding: 16px; }
+.zf-modal { width: min(460px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--superficie); color: var(--tinta-1); border-radius: 18px; border: 1px solid var(--linha); padding: 20px; box-shadow: 0 18px 50px rgb(0 0 0 / 22%); }
+.zf-modal-topo { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.zf-modal-topo h2 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+.zf-modal-topo p { margin: 4px 0 0; color: var(--tinta-2); font-size: 13px; overflow-wrap: anywhere; }
+.zf-modal-aviso { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: #fff4e0; color: #6b4400; font-size: 13.5px; }
+.zf-modal-form { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.zf-modal-form .btn { margin-top: 10px; }
+.zf-modal-erro { margin: 6px 0 0; color: #b42318; font-size: 13.5px; }
+.zf-modal-rodape { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--linha); }
+
+@media (max-width: 820px) {
+  .usr-duas { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 768px) {
+  .usr-acoes { width: 100%; }
+  .usr-acoes .select { flex: 1 1 100%; }
+  .usr-hist-item { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+
+/* Celular: os itens secundários (Consulta, Agentes, Configurações, Usuários…) viram uma
+   segunda faixa deslizante, para todo perfil ter menu (o suporte só tem itens daqui). */
+@media (max-width: 768px) {
+  .sidebar .sb-rail {
+    display: flex !important;
+    flex-direction: row;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0;
+  }
+  .sidebar .sb-rail::-webkit-scrollbar { display: none; }
+  .sidebar .sb-rail:empty { display: none !important; }
+  .sidebar .sb-rail-item {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 36px;
+    padding: 6px 11px;
+    border-radius: 10px;
+    white-space: nowrap;
+    font-size: 12.5px;
+  }
+}
+
+.nav-list:empty { display: none !important; }

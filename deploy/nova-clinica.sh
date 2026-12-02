@@ -28,12 +28,31 @@ fetch("http://127.0.0.1:4180/api/auth/setup", { method: "POST", headers: { "Cont
   .then(async (r) => { const o = await r.json().catch(() => ({})); if (!r.ok) { console.error(o.error || r.status); process.exit(1); } })
   .catch((e) => { console.error(e.message); process.exit(1); });'
 
+# A senha acima é provisória: a clínica cria a própria no primeiro acesso.
+./usuario.sh "$slug" exigir-troca "$email" >/dev/null
+
+# Login de suporte técnico do revendedor (configure SUPORTE_EMAIL e SUPORTE_NOME no deploy/.env)
+[ -f .env ] && . ./.env
+suporte_msg=""
+if [ -n "${SUPORTE_EMAIL:-}" ]; then
+  if senha_sup=$(./usuario.sh "$slug" criar suporte "$SUPORTE_EMAIL" "${SUPORTE_NOME:-Suporte técnico}" 2>&1); then
+    suporte_msg="
+  Seu login de suporte: $SUPORTE_EMAIL
+  Senha provisória:     $senha_sup
+  (perfil Suporte técnico: configurações sem dados de pacientes)"
+  else
+    suporte_msg="
+  Não consegui criar o login de suporte: $senha_sup"
+  fi
+fi
+
 cat <<MSG
 
 Clínica '$slug' no ar em https://$dominio
-  Login: $email
-  Senha provisória: $senha
+  Administrador da clínica: $email
+  Senha provisória:         $senha
+$suporte_msg
 
-Entregue a senha à clínica por um canal seguro e peça para trocá-la no primeiro acesso
-(menu do usuário → alterar senha). Esta senha não fica salva em nenhum arquivo.
+Entregue as senhas por um canal seguro. No primeiro acesso o sistema obriga a criar uma
+senha própria. Nenhuma senha fica salva em arquivo.
 MSG

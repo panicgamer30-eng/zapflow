@@ -40,9 +40,45 @@ agenda o backup diário às 03:17 e constrói a imagem do ZapFlow.
 
 O script sobe a instância, obtém o HTTPS e **já cria a conta de administrador** com uma senha
 provisória, mostrada só no terminal. Isso evita que outra pessoa abra o endereço primeiro e crie a
-conta. Entregue a senha à clínica por um canal seguro e peça para trocá-la no primeiro acesso.
+conta. Entregue a senha à clínica por um canal seguro: no primeiro acesso o sistema obriga a criar
+uma senha própria. Se `SUPORTE_EMAIL` estiver no `deploy/.env`, ele também cria o seu login de suporte.
 
 As instalações de clientes começam **sem dados de exemplo** (`ZAPFLOW_SEM_EXEMPLOS=1`).
+
+## Perfis de usuário
+
+Cada clínica tem três perfis. As regras valem no servidor: um perfil não acessa a área bloqueada
+nem chamando a API diretamente.
+
+| Perfil | Vê | Não vê |
+|---|---|---|
+| **Administrador da clínica** | Tudo, inclusive financeiro, usuários, chaves de API e token MCP | — |
+| **Recepção** | Conversas, pacientes, funil, agenda, propostas e catálogo | Financeiro, rastreamento, configurações, usuários |
+| **Suporte técnico** (você) | Configurações, conexões, agentes, fluxograma | Conversas, pacientes, agenda, propostas, financeiro, usuários, chaves de API e token MCP |
+
+- O administrador cria e desativa pessoas em **Usuários**. Cada pessoa recebe uma senha
+  provisória, mostrada uma vez, e o sistema obriga a criar uma senha própria no primeiro acesso.
+- **Acesso temporário do suporte:** se você precisar investigar um atendimento, o administrador
+  libera os dados de pacientes por 1 a 72 horas, em Usuários. O acesso termina sozinho, aparece
+  numa faixa no topo para os dois lados e fica no histórico. Mesmo liberado, o suporte não vê o
+  financeiro.
+- O histórico de acessos (logins, criação e desativação de usuários, redefinições de senha,
+  liberação do suporte) fica em Usuários, só para o administrador.
+
+Pelo servidor:
+
+```bash
+./usuario.sh capilar-centro listar
+./usuario.sh capilar-centro redefinir dona@clinicacapilar.com.br     # a clínica esqueceu a senha
+./usuario.sh capilar-centro criar recepcao recepcao@clinica.com.br "Nome"
+```
+
+Com `SUPORTE_EMAIL` (e `SUPORTE_NOME`) no `deploy/.env`, o `./nova-clinica.sh` já cria o seu
+login de suporte em cada clínica nova.
+
+> Limite conhecido: o suporte pode editar agentes e ferramentas de IA. Um prompt ou ferramenta mal
+> configurados podem fazer a IA repassar conteúdo de conversas. Trate essa configuração com o mesmo
+> cuidado de quem tem acesso aos dados.
 
 ## Painel do revendedor
 
@@ -153,6 +189,7 @@ Faz backup, baixa o código do fork, reconstrói a imagem e reinicia todas as cl
 | `backup.sh` / `restaurar.sh` | Backup diário e restauração. |
 | `atualizar.sh` | Atualiza o código de todas as clínicas. |
 | `painel.sh` / `painel/` | Liga o painel do revendedor e o código dele. |
+| `usuario.sh` | Lista, cria e redefine senhas de usuários de uma clínica. |
 | `alertas.sh` | Configura e testa os avisos por e-mail, WhatsApp, Telegram ou webhook. |
 | `.env` | Segredos do servidor (token interno e senha do painel). Fica só no servidor. |
 | `instalar-servidor.sh` | Preparação inicial do Ubuntu. |
