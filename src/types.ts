@@ -61,6 +61,10 @@ export interface NichePlaybook {
   apis: string[];
   kpis: string[];
   enrichment: string[];
+  stagePreset?: {
+    commercial: { id: string; label: string }[];
+    operational?: { id: string; label: string }[];
+  };
   moduleDetails?: { id: string; label: string; blurb: string }[];
 }
 

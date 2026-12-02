@@ -15,10 +15,56 @@ export const CRM_MODULES = [
   { id: 'agents', label: 'Agentes & APIs', blurb: 'Ferramentas conectadas ao CRM' },
 ];
 
-/** @typedef {{ id: string, name: string, color: string, promise: string, tracking: string[], stages: string[], modules: string[], apis: string[], kpis: string[], enrichment: string[] }} NichePlaybook */
+/** @typedef {{ id: string, name: string, color: string, promise: string, tracking: string[], stages: string[], modules: string[], apis: string[], kpis: string[], enrichment: string[], stagePreset?: { commercial: {id: string, label: string}[], operational?: {id: string, label: string}[] } }} NichePlaybook */
 
 /** @type {NichePlaybook[]} */
 export const NICHE_PLAYBOOKS = [
+  {
+    id: 'tricologia',
+    name: 'Clínica capilar · Tricoscopia',
+    color: '#0f766e',
+    promise: 'Anúncio/indicação → avaliação → tricoscopia → protocolo de tratamento → sessões → reavaliação com fotos',
+    tracking: [
+      'Instagram/Meta Ads (queda de cabelo, calvície, alopecia — antes/depois com autorização)',
+      'Google Ads (busca local “tricologista”, “tratamento queda de cabelo [cidade]”)',
+      'Indicação de paciente (código ZFxxxxx)',
+      'Parceria com dermatologistas, salões e barbearias (UTM medium=parceiro)',
+      'Orgânico Instagram/TikTok → link rastreado na bio',
+    ],
+    // Os ids reaproveitam as etapas padrão do ZapFlow para não quebrar leads já cadastrados.
+    stages: ['Primeiro contato', 'Avaliação agendada', 'Tricoscopia realizada', 'Protocolo proposto', 'Em tratamento', 'Retorno / manutenção'],
+    stagePreset: {
+      commercial: [
+        { id: 'novo', label: 'Primeiro contato' },
+        { id: 'qualificacao', label: 'Avaliação agendada' },
+        { id: 'reuniao', label: 'Tricoscopia realizada' },
+        { id: 'proposta', label: 'Protocolo proposto' },
+        { id: 'fechado', label: 'Em tratamento' },
+        { id: 'retorno', label: 'Retorno / manutenção' },
+      ],
+      operational: [
+        { id: 'recebido', label: 'Protocolo contratado' },
+        { id: 'preparo', label: 'Sessões em andamento' },
+        { id: 'entrega', label: 'Reavaliação' },
+        { id: 'concluido', label: 'Concluído' },
+      ],
+    },
+    modules: ['tracking', 'customers', 'inbox', 'kanban', 'catalog', 'meetings', 'cash'],
+    apis: ['cat_cep', 'cat_ddd', 'cat_feriados', 'cat_clima'],
+    kpis: [
+      'Custo por avaliação agendada',
+      'Comparecimento (show-rate) da avaliação',
+      'Taxa avaliação → protocolo fechado',
+      'Adesão ao protocolo (sessões realizadas / previstas)',
+      'Retorno para manutenção em 90/180 dias',
+    ],
+    enrichment: [
+      'Queixa principal, tempo de queda e histórico familiar na ficha do paciente',
+      'Fotos da tricoscopia anexadas à conversa (antes/depois)',
+      'Feriados para não marcar sessão em dia morto',
+      'Lembrete automático de sessão e de reavaliação pelo WhatsApp',
+    ],
+  },
   {
     id: 'advogado',
     name: 'Advocacia',

@@ -319,6 +319,15 @@ export default function App() {
   const [showNewMeetForm, setShowNewMeetForm] = useState(false);
   const [sidebarMini, setSidebarMini] = useState(false);
   const [showContactPanel, setShowContactPanel] = useState(true);
+  // Celular: o Inbox mostra uma tela por vez (lista -> conversa -> ficha), como no WhatsApp.
+  const [mobilePane, setMobilePane] = useState<'list' | 'chat' | 'ficha'>('list');
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)');
+    const onChange = () => setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
   const [recordingMic, setRecordingMic] = useState(false);
   const [recSeconds, setRecSeconds] = useState(0);
   const [uploadingMedia, setUploadingMedia] = useState(false);
@@ -1510,6 +1519,7 @@ export default function App() {
                       className="dash-queue-row"
                       onClick={() => {
                         setSelectedContactId(c.id);
+                        setMobilePane('chat');
                         setTab('inbox');
                       }}
                     >
@@ -1618,7 +1628,7 @@ export default function App() {
         {/* TELA 1: CONVERSAS — Inbox Pro em 3 colunas (com painel direito recolhível + foto + gravar voz) */}
         {tab === 'inbox' && (
           <div className="miolo-flush">
-            <div className={`prontuario-grid ${showContactPanel ? '' : 'sem-ficha'}`}>
+            <div className={`prontuario-grid ${showContactPanel ? '' : 'sem-ficha'} mobile-pane-${mobilePane}`}>
               {/* COLUNA 1: Lista de conversas */}
               <section className="prontuario-lista" aria-label="Lista de conversas">
                 <div className="inbox-list-head">
@@ -1676,6 +1686,7 @@ export default function App() {
                           setShowNewContact(false);
                           await loadBootstrap();
                           setSelectedContactId(created.id);
+                          setMobilePane('chat');
                           showToast('Contato salvo');
                         }
                       }}
@@ -1691,7 +1702,7 @@ export default function App() {
                       key={c.id}
                       type="button"
                       className={`fio-item ${selectedContactId === c.id ? 'active' : ''}`}
-                      onClick={() => setSelectedContactId(c.id)}
+                      onClick={() => { setSelectedContactId(c.id); setMobilePane('chat'); }}
                     >
                       {renderAgentAvatar(c.name, idx)}
                       <div className="fio-body">
@@ -1715,6 +1726,25 @@ export default function App() {
                 {selectedContact ? (
                   <>
                     <div className="conversa-cabecalho">
+                      <div className="mobile-chat-title mobile-only">
+                        <button
+                          className="mobile-back-btn"
+                          type="button"
+                          onClick={() => setMobilePane('list')}
+                          aria-label="Voltar para a lista de conversas"
+                        >
+                          <ChevronLeft size={22} />
+                        </button>
+                        <button
+                          className="mobile-chat-name"
+                          type="button"
+                          onClick={() => setMobilePane('ficha')}
+                          aria-label="Abrir ficha do cliente"
+                        >
+                          <strong>{selectedContact.name}</strong>
+                          <span className="mono">{selectedContact.phone}</span>
+                        </button>
+                      </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <button
                           className="btn btn-quieto"
@@ -1722,7 +1752,7 @@ export default function App() {
                           style={{ minHeight: 34, padding: '4px 10px', fontSize: 12.5 }}
                           onClick={() => handleMoveStage(selectedContact.id, 'fechado')}
                         >
-                          <Check size={14} /> Mover p/ Fechado
+                          <Check size={14} /> Mover p/ {commercialStages.find((s) => s.id === 'fechado')?.label || 'Fechado'}
                         </button>
                         <span className="selo selo-ok" style={{ fontSize: 11.5 }}>
                           {commercialStages.find((s) => s.id === selectedContact.stage)?.label || selectedContact.stage}
@@ -1742,7 +1772,7 @@ export default function App() {
                           className="topbar-circle-btn"
                           type="button"
                           style={{ width: 34, height: 34 }}
-                          onClick={() => setShowContactPanel((v) => !v)}
+                          onClick={() => (isMobile ? setMobilePane('ficha') : setShowContactPanel((v) => !v))}
                           title={showContactPanel ? 'Esconder dados do cliente' : 'Mostrar dados do cliente'}
                           aria-label={showContactPanel ? 'Esconder dados do cliente' : 'Mostrar dados do cliente'}
                         >
@@ -1990,10 +2020,17 @@ export default function App() {
               </section>
 
               {/* COLUNA 3: Perfil do Contato (recolhível via botão no cabeçalho do chat) */}
-              {showContactPanel && (
+              {(showContactPanel || isMobile) && (
               <aside className="ficha-coluna" aria-label="Perfil do contato">
                 {selectedContact && (
                   <>
+                    <button
+                      className="btn btn-quieto mobile-only mobile-ficha-back"
+                      type="button"
+                      onClick={() => setMobilePane('chat')}
+                    >
+                      <ChevronLeft size={16} /> Voltar para a conversa
+                    </button>
                     <div className="ficha-perfil-head">
                       {renderAgentAvatar(selectedContact.name, 0)}
                       <div style={{ minWidth: 0 }}>
@@ -2155,6 +2192,7 @@ export default function App() {
             toast={showToast}
             openChat={(cid) => {
               setSelectedContactId(cid);
+              setMobilePane('chat');
               setTab('inbox');
             }}
             openFinance={() => setTab('cash')}
@@ -2440,6 +2478,7 @@ export default function App() {
                     setApiNicheFilter(nicheId);
                     setAgentsSubTab('biblioteca');
                   }}
+                  onStagesApplied={() => loadBootstrap()}
                 />
               )}
 
@@ -2973,6 +3012,7 @@ export default function App() {
             refresh={loadBootstrap}
             openContact={(id) => {
               setSelectedContactId(id);
+              setMobilePane('chat');
               setTab('inbox');
             }}
             openWhatsAppSetup={() => {
@@ -3007,6 +3047,7 @@ export default function App() {
             toast={showToast}
             openChat={(id) => {
               setSelectedContactId(id);
+              setMobilePane('chat');
               setTab('inbox');
             }}
             newOrderFor={(name) => {
@@ -3049,6 +3090,7 @@ export default function App() {
             toast={showToast}
             openChat={(id) => {
               setSelectedContactId(id);
+              setMobilePane('chat');
               setTab('inbox');
             }}
             openConsult={(prompt) => {

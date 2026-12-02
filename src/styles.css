@@ -18088,3 +18088,159 @@ html[data-theme='dark'] .auth-error {
 .auth-terms input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--wa-verde); flex-shrink: 0; }
 .auth-terms a, .pedagio-terms a { color: var(--tinta-1); font-weight: 700; text-decoration: underline; }
 .pedagio-terms { margin: 18px 0 0; text-align: center; font-size: 12.5px; color: var(--tinta-3); }
+
+/* ============================================================================
+   MODO CELULAR (fork clínica) — Inbox estilo WhatsApp, funil deslizante,
+   alvos de toque maiores e sem zoom automático do iOS.
+   ============================================================================ */
+.mobile-only { display: none !important; }
+
+@media (max-width: 768px) {
+  .mobile-only { display: revert !important; }
+  .mobile-chat-title.mobile-only,
+  .kb-mobile-jump.mobile-only,
+  .kb-move-row.mobile-only { display: flex !important; }
+  .mobile-ficha-back.mobile-only { display: inline-flex !important; }
+
+  /* Botão de recolher a barra lateral não faz sentido no celular e vazava 12px da tela */
+  .sb-mid-toggle { display: none !important; }
+
+  /* iOS dá zoom em campos com fonte < 16px */
+  input, select, textarea { font-size: 16px !important; }
+
+  /* ---------- Inbox: uma tela por vez ---------- */
+  .prontuario-grid,
+  .prontuario-grid.sem-ficha {
+    display: block;
+    height: auto;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .prontuario-lista { border: none; background: transparent; }
+  .inbox-list-head { padding: 4px 0 10px; border-bottom: none; }
+  .inbox-list-scroll { overflow: visible; }
+  .fio-item { min-height: 64px; }
+
+  .prontuario-grid .conversa-coluna,
+  .prontuario-grid .ficha-coluna {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    height: 100dvh;
+    border: none;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .prontuario-grid.mobile-pane-chat .conversa-coluna { display: flex; }
+  .prontuario-grid.mobile-pane-ficha .ficha-coluna {
+    display: flex;
+    padding: calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+  }
+  body:has(.prontuario-grid.mobile-pane-chat),
+  body:has(.prontuario-grid.mobile-pane-ficha) { overflow: hidden; }
+
+  .conversa-cabecalho { padding: 8px 10px; gap: 8px; }
+  .conversa-cabecalho > div:not(.mobile-chat-title) {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+  .conversa-cabecalho > div::-webkit-scrollbar { display: none; }
+  .conversa-cabecalho .btn { flex-shrink: 0; }
+  .mobile-chat-title { width: 100%; align-items: center; gap: 4px; }
+  .mobile-back-btn {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: none;
+    background: transparent;
+    color: var(--tinta-1);
+    border-radius: 12px;
+    flex-shrink: 0;
+  }
+  .mobile-chat-name {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: var(--tinta-1);
+    text-align: left;
+    padding: 0 4px;
+  }
+  .mobile-chat-name strong {
+    font-size: 16px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mobile-chat-name span { font-size: 12px; color: var(--tinta-3); }
+  .conversa-mensagens { padding: 14px 12px; gap: 12px; }
+  .conversa-rodape { padding: 8px 10px; }
+  .chat-img { max-width: 100%; }
+  .mobile-ficha-back { align-self: flex-start; min-height: 44px; }
+  .composer-bar { padding: 4px 4px 4px 6px; gap: 4px; }
+  .composer-bar input { flex: 1; min-width: 0; }
+  .composer-ai-audio-btn { font-size: 0; gap: 0; width: 40px; padding: 0; justify-content: center; flex-shrink: 0; }
+  .composer-ico-btn, .composer-send-btn { flex-shrink: 0; }
+  .composer-meta { flex-wrap: wrap; }
+  .composer-meta .composer-voice-sel { width: 100%; max-width: 100%; }
+  .ficha-coluna > * { max-width: 100%; min-width: 0; }
+
+  /* ---------- Funil: uma coluna por tela, deslizando ---------- */
+  .kb-mobile-jump {
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -14px;
+    padding: 0 14px 4px;
+  }
+  .kb-mobile-jump::-webkit-scrollbar { display: none; }
+  .kb-jump-chip {
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--linha);
+    background: var(--superficie);
+    color: var(--tinta-1);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .funil-grade,
+  .funil-op-grade {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 86%;
+    gap: 12px;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+  }
+  .funil-grade .raia,
+  .funil-op-grade .raia {
+    scroll-snap-align: start;
+    min-height: 0;
+  }
+  .lead-grip { display: none; }
+  .lead-btn { width: 40px; height: 40px; }
+  .kb-move-row {
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--tinta-2);
+  }
+  .kb-move-row .kb-move-select { flex: 1; min-height: 40px; }
+}

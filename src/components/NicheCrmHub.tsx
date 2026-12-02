@@ -7,6 +7,8 @@ type Props = {
   catalog: ApiCatalogItem[];
   onOpenModule: (moduleId: string) => void;
   onFocusNicheApis: (nicheId: string) => void;
+  /** Chamado depois que as etapas do nicho foram aplicadas ao funil. */
+  onStagesApplied?: () => void | Promise<void>;
 };
 
 const MODULE_TAB: Record<string, string> = {
@@ -21,8 +23,40 @@ const MODULE_TAB: Record<string, string> = {
   agents: 'agents',
 };
 
-export function NicheCrmHub({ playbooks, catalog, onOpenModule, onFocusNicheApis }: Props) {
+export function NicheCrmHub({ playbooks, catalog, onOpenModule, onFocusNicheApis, onStagesApplied }: Props) {
   const [activeId, setActiveId] = useState(playbooks[0]?.id || 'loja');
+  const [applying, setApplying] = useState(false);
+  const [applyMsg, setApplyMsg] = useState('');
+
+  const applyStagePreset = async () => {
+    const preset = active?.stagePreset;
+    if (!preset) return;
+    if (!window.confirm(`Aplicar as etapas de "${active.name}" ao funil? Os leads atuais continuam nas mesmas colunas, só os nomes mudam.`)) return;
+    setApplying(true);
+    setApplyMsg('');
+    try {
+      const boards: ['commercial' | 'operational', { id: string; label: string }[] | undefined][] = [
+        ['commercial', preset.commercial],
+        ['operational', preset.operational],
+      ];
+      for (const [kind, stages] of boards) {
+        if (!stages?.length) continue;
+        const r = await fetch('/api/settings/stages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind, stages }),
+        });
+        const out = await r.json().catch(() => ({}));
+        if (!r.ok || !out.ok) throw new Error(out.error || 'Não foi possível salvar as etapas.');
+      }
+      await onStagesApplied?.();
+      setApplyMsg('Funil atualizado com as etapas deste nicho.');
+    } catch (err) {
+      setApplyMsg(err instanceof Error ? err.message : 'Falha ao aplicar as etapas.');
+    } finally {
+      setApplying(false);
+    }
+  };
   const active = useMemo(
     () => playbooks.find((p) => p.id === activeId) || playbooks[0],
     [playbooks, activeId]
@@ -121,9 +155,21 @@ export function NicheCrmHub({ playbooks, catalog, onOpenModule, onFocusNicheApis
                 </span>
               ))}
             </div>
-            <button className="btn" type="button" style={{ marginTop: 12 }} onClick={() => onOpenModule('kanban')}>
-              Abrir Funil <ArrowUpRight size={14} />
-            </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+              {active.stagePreset && (
+                <button className="btn btn-acao" type="button" disabled={applying} onClick={applyStagePreset}>
+                  {applying ? 'Aplicando…' : 'Usar este funil'}
+                </button>
+              )}
+              <button className="btn" type="button" onClick={() => onOpenModule('kanban')}>
+                Abrir Funil <ArrowUpRight size={14} />
+              </button>
+            </div>
+            {applyMsg && (
+              <p role="status" style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--tinta-2)' }}>
+                {applyMsg}
+              </p>
+            )}
           </div>
         </div>
 
